@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --color-maroon-950: #380711;
+  --color-maroon-900: #5B0E1D;
+  --color-maroon-800: #7A1428;
+  --color-maroon-700: #961E35;
+  --color-gold-600: #A57C24;
+  --color-gold-500: #C89B3C;
+  --color-gold-400: #DFB963;
+  --color-gold-200: #F4E6C3;
+  --color-ivory-50: #FDFBF7;
+  --color-ivory-100: #FAF6EE;
+  --color-ivory-200: #F3ECE0;
+  --color-ivory-300: #E7DCC9;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cartBounce3D {
+  0% { transform: perspective(500px) scale(1) rotateY(0deg); }
+  30% { transform: perspective(500px) scale(1.28) rotateY(-18deg) translateY(-4px); }
+  65% { transform: perspective(500px) scale(0.95) rotateY(12deg); }
+  100% { transform: perspective(500px) scale(1) rotateY(0deg); }
+}
+
+@keyframes buttonPop3D {
+  0% { transform: perspective(600px) translateZ(0) rotateX(0deg); }
+  40% { transform: perspective(600px) translateZ(18px) rotateX(-8deg) scale(1.04); }
+  100% { transform: perspective(600px) translateZ(0) rotateX(0deg); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-cart-3d {
+  animation: cartBounce3D 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-btn-3d {
+  animation: buttonPop3D 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #f3ece0 25%, #faf6ee 50%, #f3ece0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite;
+}
+
+/* Ornate traditional divider */
+.ornate-border {
+  background-image: linear-gradient(90deg, transparent, #C89B3C 20%, #5B0E1D 50%, #C89B3C 80%, transparent);
+  height: 1px;
+}

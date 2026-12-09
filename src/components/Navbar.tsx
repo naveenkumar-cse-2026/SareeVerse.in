@@ -1,0 +1,304 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Heart, Menu, Search, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { useCart } from '../context/CartContext';
+import { useStore } from '../context/StoreContext';
+import { formatINR, getPrimaryImage } from '../lib/format';
+
+const NAV_LINKS = [
+  { label: 'Home', to: '/' },
+  { label: 'All Collections', to: '/collections' },
+  { label: 'Silk Sarees', to: '/collections?category=kanchipuram-silk-sarees' },
+  { label: 'Cotton Sarees', to: '/collections?category=cotton-sarees' },
+  { label: 'Designer Sarees', to: '/collections?category=designer-sarees' },
+  { label: 'Bridal Sarees', to: '/collections?category=bridal-sarees' },
+  { label: 'Fancy Sarees', to: '/collections?category=fancy-sarees' },
+  { label: 'Contact Us', to: '/contact' },
+];
+
+export function Navbar() {
+  const { settings, products } = useStore();
+  const { totalQuantity, wishlistIds, cartIconRef, cartBump } = useCart();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (searchOpen) {
+      window.setTimeout(() => searchInputRef.current?.focus(), 60);
+    }
+  }, [searchOpen]);
+
+  const suggestions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    const tokens = q.split(/\s+/).filter(Boolean);
+    return products
+      .filter((p) => {
+        const haystack = [
+          p.name,
+          p.colour,
+          p.fabric_type,
+          p.collection_name ?? '',
+          p.category?.name ?? '',
+          String(p.price),
+        ]
+          .join(' ')
+          .toLowerCase();
+        return tokens.every((t) => haystack.includes(t));
+      })
+      .slice(0, 6);
+  }, [query, products]);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = query.trim();
+    setSearchOpen(false);
+    navigate(trimmed ? `/collections?q=${encodeURIComponent(trimmed)}` : '/collections');
+  };
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-[#E7DCC9] bg-[#FAF6EE]/95 backdrop-blur-md">
+      {/* Announcement Bar */}
+      {settings?.website_announcement && (
+        <div className="bg-[#5B0E1D] px-4 py-1.5 text-center text-xs font-medium tracking-wide text-[#FAF6EE]">
+          <span className="inline-flex items-center gap-1.5">
+            <Sparkles className="h-3.5 w-3.5 text-[#E6C26E]" />
+            {settings.website_announcement}
+          </span>
+        </div>
+      )}
+
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+        {/* Mobile Menu Trigger */}
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          aria-label="Open menu"
+          className="rounded-lg p-2 text-[#5B0E1D] transition hover:bg-[#F3ECE0] lg:hidden"
+        >
+          <Menu className="h-6 w-6" />
+        </button>
+
+        {/* Brand Logo */}
+        <Link to="/" className="group flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#C89B3C]/60 bg-gradient-to-br from-[#5B0E1D] to-[#380711] text-[#E6C26E] shadow-sm transition-transform duration-300 group-hover:scale-105">
+            <svg viewBox="0 0 32 32" className="h-6 w-6" fill="none" aria-hidden="true">
+              <path
+                d="M16 4C11 9 7 13.5 7 19a9 9 0 0 0 18 0c0-5.5-4-10-9-15Z"
+                stroke="currentColor"
+                strokeWidth="1.6"
+              />
+              <path
+                d="M16 9c-2.8 3.2-4.8 6-4.8 9.2a4.8 4.8 0 0 0 9.6 0C20.8 15 18.8 12.2 16 9Z"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeDasharray="2 2"
+              />
+            </svg>
+          </div>
+          <div>
+            <span className="font-display block text-xl font-bold tracking-wide text-[#5B0E1D] sm:text-2xl">
+              {settings?.store_name || 'SareeVerse'}
+            </span>
+            <span className="block text-[10px] font-medium uppercase tracking-[0.2em] text-[#A57C24]">
+              {settings?.tagline || 'Every Saree, A New Story.'}
+            </span>
+          </div>
+        </Link>
+
+        {/* Desktop Nav */}
+        <nav className="hidden items-center gap-5 lg:flex xl:gap-6">
+          {NAV_LINKS.map((item) => (
+            <NavLink
+              key={item.label}
+              to={item.to}
+              className={({ isActive }) =>
+                `text-sm font-medium transition-colors hover:text-[#5B0E1D] ${
+                  isActive && item.to === '/'
+                    ? 'text-[#5B0E1D] underline decoration-[#C89B3C] decoration-2 underline-offset-4'
+                    : 'text-[#4A2E33]'
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        {/* Right Actions */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => setSearchOpen((v) => !v)}
+            aria-label="Search sarees"
+            className="rounded-full p-2 text-[#5B0E1D] transition hover:bg-[#F3ECE0]"
+          >
+            <Search className="h-5 w-5" />
+          </button>
+
+          <Link
+            to="/wishlist"
+            aria-label="Wishlist"
+            className="relative rounded-full p-2 text-[#5B0E1D] transition hover:bg-[#F3ECE0]"
+          >
+            <Heart className="h-5 w-5" />
+            {wishlistIds.length > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C89B3C] px-1 text-[10px] font-bold text-[#380711]">
+                {wishlistIds.length}
+              </span>
+            )}
+          </Link>
+
+          <Link
+            ref={cartIconRef}
+            to="/cart"
+            aria-label="Shopping Cart"
+            className={`relative flex items-center gap-1.5 rounded-full border border-[#C89B3C]/50 bg-[#5B0E1D] px-3 py-1.5 text-sm font-semibold text-[#FAF6EE] shadow-sm transition hover:bg-[#7A1428] ${
+              cartBump ? 'animate-cart-3d' : ''
+            }`}
+          >
+            <ShoppingBag className="h-4 w-4 text-[#E6C26E]" />
+            <span className="hidden sm:inline">Bag</span>
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#C89B3C] px-1.5 text-xs font-bold text-[#380711]">
+              {totalQuantity}
+            </span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Expandable Live Search Bar */}
+      {searchOpen && (
+        <div className="border-t border-[#E7DCC9] bg-[#FDFBF7] px-4 py-4 shadow-lg">
+          <div className="mx-auto max-w-3xl">
+            <form onSubmit={handleSearchSubmit} className="relative flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A57C24]" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder='Search e.g. "Red Silk Saree", "Kanchipuram", "Gold", "Cotton"...'
+                  className="w-full rounded-full border border-[#C89B3C]/60 bg-white py-2.5 pl-10 pr-4 text-sm text-[#2A181B] placeholder-[#8A6D72] focus:border-[#5B0E1D] focus:outline-none focus:ring-2 focus:ring-[#5B0E1D]/15"
+                />
+              </div>
+              <button
+                type="submit"
+                className="rounded-full bg-[#5B0E1D] px-5 py-2.5 text-sm font-semibold text-[#FAF6EE] transition hover:bg-[#7A1428]"
+              >
+                Search
+              </button>
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                aria-label="Close search"
+                className="rounded-full p-2 text-[#5B0E1D] hover:bg-[#F3ECE0]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </form>
+
+            {/* Live Search Suggestions */}
+            {query.trim() && (
+              <div className="mt-3 rounded-2xl border border-[#E7DCC9] bg-white p-2 shadow-sm">
+                {suggestions.length > 0 ? (
+                  <ul className="divide-y divide-[#F3ECE0]">
+                    {suggestions.map((p) => (
+                      <li key={p.id}>
+                        <Link
+                          to={`/product/${p.id}`}
+                          onClick={() => setSearchOpen(false)}
+                          className="flex items-center justify-between gap-3 rounded-xl p-2 transition hover:bg-[#FAF6EE]"
+                        >
+                          <div className="flex items-center gap-3">
+                            <img
+                              src={getPrimaryImage(p)}
+                              alt={p.name}
+                              className="h-12 w-10 rounded-lg object-cover"
+                            />
+                            <div>
+                              <p className="text-sm font-semibold text-[#2A181B]">{p.name}</p>
+                              <p className="text-xs text-[#7D5E63]">
+                                {p.colour} • {p.category?.name || p.fabric_type}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="text-sm font-bold text-[#5B0E1D]">
+                            {formatINR(p.price)}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="p-3 text-center text-sm text-[#7D5E63]">
+                    No sarees matched "{query}". Try searching by colour, silk type, or collection.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Navigation Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            onClick={() => setMobileOpen(false)}
+          />
+          <div className="relative z-10 flex h-full w-72 flex-col bg-[#FAF6EE] p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#E7DCC9] pb-4">
+              <div>
+                <p className="font-display text-xl font-bold text-[#5B0E1D]">
+                  {settings?.store_name || 'SareeVerse'}
+                </p>
+                <p className="text-[10px] uppercase tracking-widest text-[#A57C24]">
+                  {settings?.tagline || 'Every Saree, A New Story.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Close menu"
+                className="rounded-lg p-1.5 text-[#5B0E1D] hover:bg-[#F3ECE0]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <nav className="mt-6 flex flex-1 flex-col gap-2 overflow-y-auto">
+              {NAV_LINKS.map((item) => (
+                <Link
+                  key={item.label}
+                  to={item.to}
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-xl px-3 py-2.5 text-base font-medium text-[#3E2328] transition hover:bg-[#F3ECE0] hover:text-[#5B0E1D]"
+                >
+                  {item.label}
+                </Link>
+              ))}
+              <Link
+                to="/wishlist"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-base font-medium text-[#3E2328] transition hover:bg-[#F3ECE0]"
+              >
+                Wishlist ({wishlistIds.length})
+              </Link>
+              <Link
+                to="/cart"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-base font-medium text-[#3E2328] transition hover:bg-[#F3ECE0]"
+              >
+                Shopping Bag ({totalQuantity})
+              </Link>
+            </nav>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
