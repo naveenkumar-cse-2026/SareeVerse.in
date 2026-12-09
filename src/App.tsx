@@ -6,6 +6,7 @@ import { WhatsAppFloatButton } from './components/WhatsAppFloatButton';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { StoreProvider } from './context/StoreContext';
+import { AuthPage } from './pages/AuthPage';
 import { CartPage } from './pages/CartPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { CollectionsPage } from './pages/CollectionsPage';
@@ -53,6 +54,8 @@ export function App() {
                 <Route path="/order-confirmation" element={<OrderConfirmationPage />} />
                 <Route path="/wishlist" element={<WishlistPage />} />
                 <Route path="/contact" element={<ContactPage />} />
+                <Route path="/account" element={<AuthPage />} />
+                <Route path="/login" element={<AuthPage />} />
               </Route>
 
               {/* Secure Admin Portal */}

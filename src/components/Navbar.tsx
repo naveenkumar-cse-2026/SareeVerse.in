@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Heart, Menu, Search, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { Heart, Menu, Search, ShoppingBag, Sparkles, User, X } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
 import { formatINR, getPrimaryImage } from '../lib/format';
@@ -18,6 +19,7 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const { settings, products } = useStore();
+  const { user } = useAuth();
   const { totalQuantity, wishlistIds, cartIconRef, cartBump } = useCart();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -149,6 +151,17 @@ export function Navbar() {
               <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C89B3C] px-1 text-[10px] font-bold text-[#380711]">
                 {wishlistIds.length}
               </span>
+            )}
+          </Link>
+
+          <Link
+            to="/account"
+            aria-label={user ? 'My Account' : 'Sign In'}
+            className="relative rounded-full p-2 text-[#5B0E1D] transition hover:bg-[#F3ECE0]"
+          >
+            <User className="h-5 w-5" />
+            {user && (
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-emerald-600" />
             )}
           </Link>
 
@@ -294,6 +307,13 @@ export function Navbar() {
                 className="rounded-xl px-3 py-2.5 text-base font-medium text-[#3E2328] transition hover:bg-[#F3ECE0]"
               >
                 Shopping Bag ({totalQuantity})
+              </Link>
+              <Link
+                to="/account"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-base font-medium text-[#3E2328] transition hover:bg-[#F3ECE0]"
+              >
+                {user ? 'My Account' : 'Sign In / Sign Up'}
               </Link>
             </nav>
           </div>

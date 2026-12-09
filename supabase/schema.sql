@@ -404,8 +404,12 @@ REVOKE ALL ON FUNCTION public.create_order(jsonb, jsonb, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.create_order(jsonb, jsonb, text) TO anon, authenticated;
 
 -- ============================================================================
--- 5. ROW LEVEL SECURITY (RLS)
+-- 5. ROW LEVEL SECURITY (RLS) & DATA API GRANTS
 -- ============================================================================
+
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT ON public.categories, public.products, public.product_images, public.store_settings TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.categories, public.products, public.product_images, public.store_settings, public.orders, public.order_items, public.customer_details, public.profiles TO authenticated;
 
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;

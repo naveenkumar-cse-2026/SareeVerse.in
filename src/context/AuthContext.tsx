@@ -10,6 +10,12 @@ interface AuthContextValue {
   isAdmin: boolean;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  customerSignIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signUp: (
+    email: string,
+    password: string,
+    fullName: string
+  ) => Promise<{ error: string | null; needsEmailConfirmation?: boolean }>;
   signOut: () => Promise<void>;
 }
 
@@ -71,6 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [loadProfile]);
 
+  // Admin sign-in (requires role === 'admin')
   const signIn = useCallback(
     async (email: string, password: string): Promise<{ error: string | null }> => {
       if (!isSupabaseConfigured) {
@@ -94,6 +101,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [loadProfile]
   );
 
+  // Customer sign-in (any authenticated user)
+  const customerSignIn = useCallback(
+    async (email: string, password: string): Promise<{ error: string | null }> => {
+      if (!isSupabaseConfigured) {
+        return { error: 'Supabase is not configured. Please set up your .env file first.' };
+      }
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        return { error: error.message };
+      }
+      if (data.user) {
+        await loadProfile(data.user.id);
+      }
+      return { error: null };
+    },
+    [loadProfile]
+  );
+
+  // Customer sign-up
+  const signUp = useCallback(
+    async (
+      email: string,
+      password: string,
+      fullName: string
+    ): Promise<{ error: string | null; needsEmailConfirmation?: boolean }> => {
+      if (!isSupabaseConfigured) {
+        return { error: 'Supabase is not configured. Please set up your .env file first.' };
+      }
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: fullName.trim() },
+        },
+      });
+      if (error) {
+        return { error: error.message };
+      }
+      const needsEmailConfirmation = Boolean(data.user && !data.session);
+      if (data.user && data.session) {
+        await loadProfile(data.user.id);
+      }
+      return { error: null, needsEmailConfirmation };
+    },
+    [loadProfile]
+  );
+
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
     setProfile(null);
@@ -104,7 +158,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isAdmin = Boolean(user && profile?.role === 'admin');
 
   return (
-    <AuthContext.Provider value={{ user, session, profile, isAdmin, loading, signIn, signOut }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        session,
+        profile,
+        isAdmin,
+        loading,
+        signIn,
+        customerSignIn,
+        signUp,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
