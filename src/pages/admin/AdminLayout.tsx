@@ -7,6 +7,7 @@ import {
   Package,
   Settings,
   ShoppingCart,
+  Users,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -15,6 +16,7 @@ const ADMIN_NAV = [
   { label: 'Products', to: '/admin/products', icon: Package },
   { label: 'Categories', to: '/admin/categories', icon: FolderKanban },
   { label: 'Orders', to: '/admin/orders', icon: ShoppingCart },
+  { label: 'Users', to: '/admin/users', icon: Users },
   { label: 'Settings', to: '/admin/settings', icon: Settings },
 ];
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, Clock, Package, ShoppingCart } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, Package, ShoppingCart, Users } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { formatINR } from '../../lib/format';
 import { supabase } from '../../lib/supabase';
@@ -9,19 +9,24 @@ import type { Order } from '../../types/database';
 export function AdminDashboardPage() {
   const { products } = useStore();
   const [orders, setOrders] = useState<Order[]>([]);
+  const [totalUsers, setTotalUsers] = useState<number>(0);
   const [loadingOrders, setLoadingOrders] = useState(true);
 
   useEffect(() => {
-    const loadOrders = async () => {
-      const { data } = await supabase
-        .from('orders')
-        .select('*, customer_details(*)')
-        .order('created_at', { ascending: false })
-        .limit(50);
-      setOrders((data as Order[]) ?? []);
+    const loadDashboard = async () => {
+      const [ordersRes, usersRes] = await Promise.all([
+        supabase
+          .from('orders')
+          .select('*, customer_details(*)')
+          .order('created_at', { ascending: false })
+          .limit(50),
+        supabase.from('profiles').select('id', { count: 'exact', head: true }),
+      ]);
+      setOrders((ordersRes.data as Order[]) ?? []);
+      setTotalUsers(usersRes.count ?? 0);
       setLoadingOrders(false);
     };
-    void loadOrders();
+    void loadDashboard();
   }, []);
 
   const totalProducts = products.length;
@@ -34,6 +39,7 @@ export function AdminDashboardPage() {
   const recentOrders = orders.slice(0, 6);
 
   const stats = [
+    { label: 'Total Users', value: totalUsers, icon: Users, color: 'text-[#5B0E1D]' },
     { label: 'Total Products', value: totalProducts, icon: Package, color: 'text-[#5B0E1D]' },
     { label: 'Available Products', value: availableProducts, icon: CheckCircle2, color: 'text-emerald-700' },
     { label: 'Out of Stock', value: outOfStockProducts, icon: AlertTriangle, color: 'text-amber-700' },

@@ -432,6 +432,12 @@ CREATE POLICY "profiles_update_own"
   USING ((SELECT auth.uid()) = id)
   WITH CHECK ((SELECT auth.uid()) = id AND role = (SELECT role FROM public.profiles WHERE id = (SELECT auth.uid())));
 
+CREATE POLICY "profiles_admin_update"
+  ON public.profiles FOR UPDATE
+  TO authenticated
+  USING ((SELECT private.is_admin()))
+  WITH CHECK ((SELECT private.is_admin()));
+
 -- Categories: public read active categories, admin full access
 CREATE POLICY "categories_public_read"
   ON public.categories FOR SELECT
