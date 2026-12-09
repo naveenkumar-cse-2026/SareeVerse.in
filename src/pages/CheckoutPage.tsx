@@ -6,6 +6,7 @@ import { useStore } from '../context/StoreContext';
 import {
   buildWhatsAppOrderMessage,
   buildWhatsAppUrl,
+  FIXED_COURIER_CHARGE,
   formatINR,
   getPrimaryImage,
 } from '../lib/format';
@@ -13,13 +14,16 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { CheckoutFormData, CreateOrderResult } from '../types/database';
 
 export function CheckoutPage() {
-  const { items, subtotal, clearCart, showToast } = useCart();
+  const { items, subtotal, courierCharges, grandTotal, clearCart, showToast } = useCart();
   const { settings, refreshCatalog } = useStore();
   const navigate = useNavigate();
 
   // Stable idempotency key per checkout session to prevent duplicate orders
   const idempotencyKey = useMemo(
-    () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `sv-${Date.now()}-${Math.random()}`),
+    () =>
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `sv-${Date.now()}-${Math.random()}`,
     []
   );
 
@@ -35,7 +39,6 @@ export function CheckoutPage() {
     pin_code: '',
     delivery_instructions: '',
   });
-  const [detailsConfirmed, setDetailsConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -72,9 +75,6 @@ export function CheckoutPage() {
     if (!/^\d{6}$/.test(form.pin_code.trim())) {
       return 'Please enter a valid 6-digit PIN Code.';
     }
-    if (!detailsConfirmed) {
-      return 'Please confirm that your delivery details and contact numbers are correct.';
-    }
     return null;
   };
 
@@ -102,7 +102,7 @@ export function CheckoutPage() {
         ? form.mobile_number.trim()
         : form.whatsapp_number.trim();
 
-      // 1. Save order in Supabase FIRST (never depend on WhatsApp to save orders)
+      // 1. Save order in Supabase FIRST (never show success unless saved)
       const { data, error } = await supabase.rpc('create_order', {
         p_customer: {
           full_name: form.full_name.trim(),
@@ -123,18 +123,30 @@ export function CheckoutPage() {
       });
 
       if (error) throw error;
+      const result = data as CreateOrderResult | null;
+      if (!result || !result.order_number) {
+        throw new Error('Order could not be confirmed by the server. Please try again.');
+      }
 
-      const result = data as CreateOrderResult;
+      const finalSubtotal = Number(result.subtotal ?? subtotal);
+      const finalCourier =
+        result.courier_charges !== null && result.courier_charges !== undefined
+          ? Number(result.courier_charges)
+          : FIXED_COURIER_CHARGE;
+      const finalGrandTotal =
+        result.grand_total !== null && result.grand_total !== undefined
+          ? Number(result.grand_total)
+          : finalSubtotal + finalCourier;
 
-      // 2. Build WhatsApp message & click-to-chat URL using configured Business WhatsApp Number
+      // 2. Build WhatsApp Admin Notification URL (919543249696)
       const whatsappMessage = buildWhatsAppOrderMessage({
         orderNumber: result.order_number,
         customer: form,
         items,
-        subtotal: Number(result.subtotal),
-        courierCharges: result.courier_charges !== null ? Number(result.courier_charges) : null,
-        courierConfirmed: Boolean(result.courier_confirmed),
-        grandTotal: result.grand_total !== null ? Number(result.grand_total) : null,
+        subtotal: finalSubtotal,
+        courierCharges: finalCourier,
+        courierConfirmed: true,
+        grandTotal: finalGrandTotal,
       });
 
       const businessNumber = settings?.business_whatsapp_number || '919543249696';
@@ -148,17 +160,17 @@ export function CheckoutPage() {
 
       clearCart();
       await refreshCatalog();
-      showToast(`Order ${result.order_number} saved!`, 'success');
+      showToast(`Order ${result.order_number} saved successfully!`, 'success');
 
       navigate('/order-confirmation', {
         state: {
           orderNumber: result.order_number,
-          subtotal: Number(result.subtotal),
-          courierCharges: result.courier_charges !== null ? Number(result.courier_charges) : null,
-          courierConfirmed: Boolean(result.courier_confirmed),
-          grandTotal: result.grand_total !== null ? Number(result.grand_total) : null,
-          status: result.status,
-          paymentStatus: result.payment_status,
+          subtotal: finalSubtotal,
+          courierCharges: finalCourier,
+          courierConfirmed: true,
+          grandTotal: finalGrandTotal,
+          status: result.status || 'Pending',
+          paymentStatus: result.payment_status || 'Awaiting Confirmation',
           whatsappUrl,
           whatsappMessage,
           popupOpened,
@@ -166,7 +178,10 @@ export function CheckoutPage() {
         },
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to submit your order.';
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Order not submitted. Please check your details and try again.';
       setFormError(msg);
       showToast(msg, 'error');
     } finally {
@@ -188,7 +203,7 @@ export function CheckoutPage() {
           Secure Checkout
         </p>
         <h1 className="font-display mt-1 text-3xl font-bold text-[#5B0E1D] sm:text-4xl">
-          Delivery Details & Confirmation
+          Delivery Details & Order Confirmation
         </h1>
       </div>
 
@@ -341,20 +356,6 @@ export function CheckoutPage() {
               />
             </div>
           </div>
-
-          {/* Confirmation Checkbox */}
-          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#C89B3C]/50 bg-[#FAF6EE] p-4 text-xs text-[#3E2328]">
-            <input
-              type="checkbox"
-              checked={detailsConfirmed}
-              onChange={(e) => setDetailsConfirmed(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-[#C89B3C] text-[#5B0E1D]"
-            />
-            <span>
-              I confirm that my delivery address, PIN code, mobile number, and WhatsApp number are
-              accurate for shipping and order confirmation.
-            </span>
-          </label>
         </div>
 
         {/* Order Summary */}
@@ -384,25 +385,22 @@ export function CheckoutPage() {
 
           <div className="ornate-border my-4 opacity-50" />
 
-          <div className="space-y-3 text-sm">
+          <div className="space-y-2.5 text-sm">
             <div className="flex justify-between text-[#4A2E33]">
               <span>Product Subtotal</span>
-              <span className="font-bold text-[#5B0E1D]">{formatINR(subtotal)}</span>
+              <span className="font-semibold">{formatINR(subtotal)}</span>
             </div>
 
-            <div className="rounded-xl border border-[#E7DCC9] bg-[#FAF6EE] p-3 text-xs">
-              <div className="flex justify-between font-semibold text-[#5B0E1D]">
-                <span>Courier Charges</span>
-                <span>Pending</span>
-              </div>
-              <p className="mt-1 text-[#6E5358]">Courier charges will be confirmed by our team.</p>
+            <div className="flex justify-between text-[#4A2E33]">
+              <span>Courier Charge</span>
+              <span className="font-semibold">{formatINR(courierCharges)}</span>
             </div>
 
-            <div className="flex justify-between pt-1 text-sm font-bold text-[#5B0E1D]">
-              <span>Grand Total</span>
-              <span className="text-right text-xs font-semibold text-[#A57C24]">
-                Confirmed after shipping charge
-              </span>
+            <div className="ornate-border my-2 opacity-40" />
+
+            <div className="flex justify-between pt-1 text-lg font-bold text-[#5B0E1D]">
+              <span>Final Total</span>
+              <span>{formatINR(grandTotal)}</span>
             </div>
 
             <div className="rounded-xl border border-[#C89B3C]/40 bg-[#F4E6C3]/40 p-3 text-xs text-[#5B0E1D]">
@@ -418,7 +416,7 @@ export function CheckoutPage() {
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Saving Order...
+                Submitting Order...
               </>
             ) : (
               <>
@@ -430,7 +428,7 @@ export function CheckoutPage() {
 
           <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] text-[#7D5E63]">
             <Lock className="h-3.5 w-3.5 text-[#A57C24]" />
-            Order saved securely in database first, then opens WhatsApp
+            Saves your order in database & opens WhatsApp notification
           </p>
         </div>
       </form>

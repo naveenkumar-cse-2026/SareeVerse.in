@@ -37,17 +37,14 @@ export function normalizeWhatsAppNumber(raw: string): string {
   return digits;
 }
 
+export const FIXED_COURIER_CHARGE = 80;
+
 export function calculateCourierCharges(
   subtotal: number,
-  settings: StoreSettings | null
+  _settings?: StoreSettings | null
 ): number {
   if (subtotal <= 0) return 0;
-  const base = Number(settings?.courier_charges ?? 0);
-  const threshold = settings?.free_shipping_threshold;
-  if (threshold !== null && threshold !== undefined && subtotal >= Number(threshold)) {
-    return 0;
-  }
-  return base;
+  return FIXED_COURIER_CHARGE;
 }
 
 export function buildWhatsAppOrderMessage(params: {
@@ -65,7 +62,6 @@ export function buildWhatsAppOrderMessage(params: {
     items,
     subtotal,
     courierCharges,
-    courierConfirmed,
     grandTotal,
   } = params;
   const whatsappPhone = customer.same_as_mobile
@@ -103,15 +99,17 @@ export function buildWhatsAppOrderMessage(params: {
     lines.push(`Delivery Instructions: ${customer.delivery_instructions.trim()}`);
   }
 
-  const courierLine =
-    courierConfirmed && courierCharges !== null
-      ? `Courier Charges: ₹${courierCharges.toLocaleString('en-IN')}`
-      : 'Courier Charges: Pending (Courier charges will be confirmed by our team)';
+  const resolvedCourier =
+    courierCharges !== null && courierCharges !== undefined
+      ? courierCharges
+      : FIXED_COURIER_CHARGE;
+  const resolvedTotal =
+    grandTotal !== null && grandTotal !== undefined
+      ? grandTotal
+      : subtotal + resolvedCourier;
 
-  const totalLine =
-    courierConfirmed && grandTotal !== null
-      ? `FINAL TOTAL: ₹${grandTotal.toLocaleString('en-IN')}`
-      : 'FINAL TOTAL: Pending shipping charge confirmation';
+  const courierLine = `Courier Charge: ₹${resolvedCourier.toLocaleString('en-IN')}`;
+  const totalLine = `FINAL TOTAL: ₹${resolvedTotal.toLocaleString('en-IN')}`;
 
   lines.push(
     '',

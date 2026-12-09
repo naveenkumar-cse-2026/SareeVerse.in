@@ -322,14 +322,14 @@ BEGIN
   -- Generate unique Order Number: SV-YYYYMMDD-XXXXX
   v_order_number := 'SV-' || to_char(now() AT TIME ZONE 'Asia/Kolkata', 'YYYYMMDD') || '-' || upper(substr(encode(gen_random_bytes(3), 'hex'), 1, 5));
 
-  -- Create order in 'Awaiting Shipping Charge' & 'Awaiting Confirmation' payment status
+  -- Create order with fixed ₹80 courier charge and 'Pending' status
   INSERT INTO public.orders (
     order_number, idempotency_key, status, payment_status,
     subtotal, courier_charges, courier_confirmed, grand_total, notes
   )
   VALUES (
-    v_order_number, v_clean_key, 'Awaiting Shipping Charge', 'Awaiting Confirmation',
-    0, NULL, false, NULL, NULLIF(v_instructions, '')
+    v_order_number, v_clean_key, 'Pending', 'Awaiting Confirmation',
+    0, 80.00, true, 80.00, NULLIF(v_instructions, '')
   )
   RETURNING id INTO v_order_id;
 
@@ -372,9 +372,13 @@ BEGIN
     WHERE id = v_product.id;
   END LOOP;
 
-  -- Update subtotal; courier_charges & grand_total remain NULL until Admin confirms shipping
+  -- Apply fixed ₹80 courier charge and compute final total
   UPDATE public.orders
-  SET subtotal = v_subtotal
+  SET
+    subtotal = v_subtotal,
+    courier_charges = 80.00,
+    courier_confirmed = true,
+    grand_total = v_subtotal + 80.00
   WHERE id = v_order_id;
 
   INSERT INTO public.customer_details (
@@ -389,10 +393,10 @@ BEGIN
     'order_id', v_order_id,
     'order_number', v_order_number,
     'subtotal', v_subtotal,
-    'courier_charges', NULL,
-    'courier_confirmed', false,
-    'grand_total', NULL,
-    'status', 'Awaiting Shipping Charge',
+    'courier_charges', 80.00,
+    'courier_confirmed', true,
+    'grand_total', v_subtotal + 80.00,
+    'status', 'Pending',
     'payment_status', 'Awaiting Confirmation',
     'duplicate_prevented', false
   );

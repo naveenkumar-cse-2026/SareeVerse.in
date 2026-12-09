@@ -1,13 +1,29 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Loader2, LogIn, LogOut, User, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+
+function formatAuthError(msg: string): string {
+  const lower = msg.toLowerCase();
+  if (lower.includes('email not confirmed')) {
+    return 'Your email address is not confirmed yet. Please check your inbox (and spam folder) for the verification link.';
+  }
+  if (lower.includes('invalid login credentials')) {
+    return 'Incorrect email or password. Please check and try again.';
+  }
+  if (lower.includes('user already registered')) {
+    return 'An account with this email already exists. Please switch to Login.';
+  }
+  return msg;
+}
 
 export function AuthPage() {
   const { user, profile, isAdmin, loading, customerSignIn, signUp, signOut } = useAuth();
   const { showToast } = useCart();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTarget = searchParams.get('redirect') || '/collections';
 
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [fullName, setFullName] = useState('');
@@ -17,10 +33,11 @@ export function AuthPage() {
   const [error, setError] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
-  useEffect(() => {
+  const switchMode = (next: 'login' | 'signup') => {
+    setMode(next);
     setError(null);
     setInfoMsg(null);
-  }, [mode]);
+  };
 
   if (loading) {
     return (
@@ -54,7 +71,7 @@ export function AuthPage() {
             </Link>
             {isAdmin && (
               <Link
-                to="/admin"
+                to="/admin/dashboard"
                 className="rounded-xl border border-[#C89B3C] bg-[#FAF6EE] px-6 py-3 text-sm font-bold text-[#5B0E1D] hover:bg-[#F3ECE0]"
               >
                 Open Admin Dashboard
@@ -86,10 +103,10 @@ export function AuthPage() {
       const { error: err } = await customerSignIn(email.trim(), password);
       setSubmitting(false);
       if (err) {
-        setError(err);
+        setError(formatAuthError(err));
       } else {
         showToast('Welcome back to SareeVerse!', 'success');
-        navigate('/collections');
+        navigate(redirectTarget);
       }
     } else {
       if (!fullName.trim()) {
@@ -109,7 +126,7 @@ export function AuthPage() {
       );
       setSubmitting(false);
       if (err) {
-        setError(err);
+        setError(formatAuthError(err));
       } else if (needsEmailConfirmation) {
         setInfoMsg(
           'Account created! Please check your email inbox to confirm your email address, then log in.'
@@ -117,7 +134,7 @@ export function AuthPage() {
         setMode('login');
       } else {
         showToast('Account created! Welcome to SareeVerse.', 'success');
-        navigate('/collections');
+        navigate(redirectTarget);
       }
     }
   };
@@ -138,7 +155,7 @@ export function AuthPage() {
         <div className="mt-6 grid grid-cols-2 rounded-full border border-[#E7DCC9] bg-[#FAF6EE] p-1 text-xs font-bold">
           <button
             type="button"
-            onClick={() => setMode('login')}
+            onClick={() => switchMode('login')}
             className={`rounded-full py-2 transition ${
               mode === 'login' ? 'bg-[#5B0E1D] text-[#FAF6EE]' : 'text-[#5B0E1D]'
             }`}
@@ -147,7 +164,7 @@ export function AuthPage() {
           </button>
           <button
             type="button"
-            onClick={() => setMode('signup')}
+            onClick={() => switchMode('signup')}
             className={`rounded-full py-2 transition ${
               mode === 'signup' ? 'bg-[#5B0E1D] text-[#FAF6EE]' : 'text-[#5B0E1D]'
             }`}

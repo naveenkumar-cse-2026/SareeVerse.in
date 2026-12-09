@@ -22,8 +22,8 @@ const DEFAULT_SETTINGS: StoreSettings = {
   store_contact_number: '919543249696',
   store_email: 'care@sareeverse.in',
   store_address: '14 Silk Bazaar, T. Nagar, Chennai, Tamil Nadu 600017',
-  courier_charges: 150,
-  free_shipping_threshold: 7500,
+  courier_charges: 80,
+  free_shipping_threshold: null,
   website_announcement:
     'Complimentary Insured Pan-India Delivery on Orders Above ₹7,500 • Handloom Certified',
   instagram_url: '',

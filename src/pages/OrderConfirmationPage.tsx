@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Check, CheckCircle2, Copy, MessageCircle, ShoppingBag } from 'lucide-react';
-import { formatINR } from '../lib/format';
+import { FIXED_COURIER_CHARGE, formatINR } from '../lib/format';
 
 interface ConfirmationState {
   orderNumber: string;
@@ -39,6 +39,9 @@ export function OrderConfirmationPage() {
     );
   }
 
+  const resolvedCourier = state.courierCharges ?? FIXED_COURIER_CHARGE;
+  const resolvedTotal = state.grandTotal ?? state.subtotal + resolvedCourier;
+
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(state.whatsappMessage);
@@ -57,7 +60,7 @@ export function OrderConfirmationPage() {
         </div>
 
         <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#A57C24]">
-          Order Recorded Successfully
+          Order Saved Successfully
         </p>
         <h1 className="font-display mt-1 text-3xl font-bold text-[#5B0E1D] sm:text-4xl">
           Thank You, {state.customerName}!
@@ -71,10 +74,10 @@ export function OrderConfirmationPage() {
 
         {/* Status Badges */}
         <div className="mt-4 flex flex-wrap justify-center gap-2 text-xs">
-          <span className="rounded-full bg-amber-100 px-3 py-1 font-semibold text-amber-900">
-            Order Status: {state.status || 'Awaiting Shipping Charge'}
-          </span>
           <span className="rounded-full bg-[#F3ECE0] px-3 py-1 font-semibold text-[#5B0E1D]">
+            Order Status: {state.status || 'Pending'}
+          </span>
+          <span className="rounded-full bg-amber-100 px-3 py-1 font-semibold text-amber-900">
             Payment: {state.paymentStatus || 'Awaiting Confirmation'}
           </span>
         </div>
@@ -83,24 +86,16 @@ export function OrderConfirmationPage() {
         <div className="mx-auto mt-6 max-w-md rounded-2xl border border-[#E7DCC9] bg-white p-5 text-left text-sm">
           <div className="flex justify-between text-[#4A2E33]">
             <span>Product Subtotal</span>
-            <span className="font-bold text-[#5B0E1D]">{formatINR(state.subtotal)}</span>
+            <span className="font-semibold">{formatINR(state.subtotal)}</span>
           </div>
           <div className="mt-2 flex justify-between text-[#4A2E33]">
-            <span>Courier Charges</span>
-            <span className="text-right text-xs font-semibold text-[#A57C24]">
-              {state.courierConfirmed && state.courierCharges !== null
-                ? formatINR(state.courierCharges)
-                : 'Courier charges will be confirmed by our team.'}
-            </span>
+            <span>Courier Charge</span>
+            <span className="font-semibold">{formatINR(resolvedCourier)}</span>
           </div>
           <div className="ornate-border my-3 opacity-40" />
-          <div className="flex justify-between text-sm font-bold text-[#5B0E1D]">
+          <div className="flex justify-between text-base font-bold text-[#5B0E1D]">
             <span>Final Total</span>
-            <span>
-              {state.courierConfirmed && state.grandTotal !== null
-                ? formatINR(state.grandTotal)
-                : 'Pending shipping confirmation'}
-            </span>
+            <span>{formatINR(resolvedTotal)}</span>
           </div>
           <p className="mt-3 rounded-xl bg-[#FAF6EE] px-3 py-2 text-xs text-[#5B0E1D]">
             Payment details will be confirmed by our SareeVerse team through WhatsApp.
@@ -113,8 +108,8 @@ export function OrderConfirmationPage() {
             <>
               <p className="text-xs text-[#6E5358]">
                 {state.popupOpened
-                  ? 'WhatsApp was opened with your pre-filled order message. Please press Send in WhatsApp to receive your courier charge and payment details.'
-                  : 'Click the button below to open WhatsApp with your pre-filled order message and press Send.'}
+                  ? 'WhatsApp was opened with your pre-filled order notification. Please press Send in WhatsApp to notify our admin team.'
+                  : 'Click the button below to open WhatsApp with your pre-filled order details and press Send.'}
               </p>
               <a
                 href={state.whatsappUrl}
@@ -123,7 +118,7 @@ export function OrderConfirmationPage() {
                 className="inline-flex w-full max-w-md items-center justify-center gap-2 rounded-xl bg-[#1B7A43] px-6 py-4 text-sm font-bold uppercase tracking-wider text-white shadow-md transition hover:bg-[#156336]"
               >
                 <MessageCircle className="h-5 w-5" />
-                Send Order on WhatsApp
+                Send Order Notification on WhatsApp
               </a>
             </>
           ) : (

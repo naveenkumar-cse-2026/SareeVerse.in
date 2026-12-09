@@ -4,7 +4,7 @@ import { useCart } from '../context/CartContext';
 import { formatINR, getPrimaryImage } from '../lib/format';
 
 export function CartPage() {
-  const { items, subtotal, updateQuantity, removeFromCart } = useCart();
+  const { items, subtotal, courierCharges, grandTotal, updateQuantity, removeFromCart } = useCart();
 
   if (items.length === 0) {
     return (
@@ -121,13 +121,16 @@ export function CartPage() {
           <div className="mt-5 space-y-3 text-sm">
             <div className="flex justify-between text-[#4A2E33]">
               <span>Product Subtotal</span>
-              <span className="font-bold text-[#5B0E1D]">{formatINR(subtotal)}</span>
+              <span className="font-semibold">{formatINR(subtotal)}</span>
             </div>
-            <div className="rounded-xl border border-[#E7DCC9] bg-[#FAF6EE] px-3.5 py-2.5 text-xs text-[#5B0E1D]">
-              <p className="font-semibold">Courier Charges</p>
-              <p className="mt-0.5 text-[#6E5358]">
-                Courier charges will be confirmed by our team.
-              </p>
+            <div className="flex justify-between text-[#4A2E33]">
+              <span>Courier Charge</span>
+              <span className="font-semibold">{formatINR(courierCharges)}</span>
+            </div>
+            <div className="ornate-border my-3 opacity-50" />
+            <div className="flex justify-between text-lg font-bold text-[#5B0E1D]">
+              <span>Final Total</span>
+              <span>{formatINR(grandTotal)}</span>
             </div>
             <div className="rounded-xl border border-[#C89B3C]/40 bg-[#F4E6C3]/40 px-3.5 py-2.5 text-xs text-[#5B0E1D]">
               Payment details will be confirmed by our SareeVerse team through WhatsApp.
