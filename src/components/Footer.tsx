@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUp, Instagram, Facebook, Youtube, ShieldCheck } from 'lucide-react';
+import { ArrowRight, ArrowUp, ShieldCheck } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
 import { buildWhatsAppUrl } from '../lib/format';
+
+const CURRENT_YEAR = new Date().getFullYear();
 
 export function Footer() {
   const { settings } = useStore();
@@ -227,7 +229,7 @@ export function Footer() {
         {/* Bottom Row */}
         <div className="mt-6 flex flex-col items-center justify-between gap-4 text-xs text-[#D5BDC1] sm:flex-row">
           <p>
-            © {new Date().getFullYear()} {settings?.store_name || 'SareeVerse'} Atelier. All
+            © {CURRENT_YEAR} {settings?.store_name || 'SareeVerse'} Atelier. All
             rights reserved.
           </p>
 
@@ -239,7 +241,11 @@ export function Footer() {
               aria-label="Instagram"
               className="flex h-8 w-8 items-center justify-center rounded-full border border-[#8C1D2E]/60 text-[#FAF6EE] transition hover:border-[#E6C26E] hover:text-[#E6C26E]"
             >
-              <Instagram className="h-3.5 w-3.5" />
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+              </svg>
             </a>
             <a
               href={settings?.facebook_url || 'https://facebook.com'}
@@ -248,7 +254,9 @@ export function Footer() {
               aria-label="Facebook"
               className="flex h-8 w-8 items-center justify-center rounded-full border border-[#8C1D2E]/60 text-[#FAF6EE] transition hover:border-[#E6C26E] hover:text-[#E6C26E]"
             >
-              <Facebook className="h-3.5 w-3.5" />
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+              </svg>
             </a>
             <a
               href={settings?.youtube_url || 'https://youtube.com'}
@@ -257,7 +265,10 @@ export function Footer() {
               aria-label="YouTube"
               className="flex h-8 w-8 items-center justify-center rounded-full border border-[#8C1D2E]/60 text-[#FAF6EE] transition hover:border-[#E6C26E] hover:text-[#E6C26E]"
             >
-              <Youtube className="h-3.5 w-3.5" />
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <rect x="2" y="5" width="20" height="14" rx="4" />
+                <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none" />
+              </svg>
             </a>
           </div>
 

@@ -2,9 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  Camera,
   ChevronLeft,
   ChevronRight,
-  Instagram,
   Minus,
   Plus,
   ShoppingBag,
@@ -192,15 +192,15 @@ function RevealBlock({
   id?: string;
 }) {
   const ref = useRef<HTMLElement | null>(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(() =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 
   useEffect(() => {
+    if (visible) return;
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setVisible(true);
-      return;
-    }
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
@@ -212,7 +212,7 @@ function RevealBlock({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [visible]);
 
   return (
     <section
@@ -1119,7 +1119,7 @@ export function HomePage() {
       <RevealBlock className="border-t border-[#E7DCC9] bg-[#FAF6EE] px-4 py-14 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl text-center">
           <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.24em] text-[#A57C24]">
-            <Instagram className="h-3.5 w-3.5" /> @SAREEVERSEOFFICIAL
+            <Camera className="h-3.5 w-3.5" /> @SAREEVERSEOFFICIAL
           </p>
           <h2 className="font-serif-italic mt-1 text-3xl font-bold text-[#5B0E1D] sm:text-4xl">
             The Silk Archive on Instagram

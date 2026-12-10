@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Loader2, Lock, MessageCircle } from 'lucide-react';
 import { useCart } from '../context/CartContext';
@@ -19,12 +19,10 @@ export function CheckoutPage() {
   const navigate = useNavigate();
 
   // Stable idempotency key per checkout session to prevent duplicate orders
-  const idempotencyKey = useMemo(
-    () =>
-      typeof crypto !== 'undefined' && crypto.randomUUID
-        ? crypto.randomUUID()
-        : `sv-${Date.now()}-${Math.random()}`,
-    []
+  const [idempotencyKey] = useState(() =>
+    typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `sv-${Date.now()}-${Math.random()}`
   );
 
   const [form, setForm] = useState<CheckoutFormData>({
