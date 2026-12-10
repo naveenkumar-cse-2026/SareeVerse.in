@@ -2,6 +2,7 @@ import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { FlyingCartOverlay } from './components/FlyingCartOverlay';
 import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
+import { RedCurtainIntro } from './components/RedCurtainIntro';
 import { WhatsAppFloatButton } from './components/WhatsAppFloatButton';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
@@ -43,6 +44,7 @@ export function App() {
       <AuthProvider>
         <StoreProvider>
           <CartProvider>
+            <RedCurtainIntro />
             <FlyingCartOverlay />
             <Routes>
               {/* Customer Storefront */}

@@ -8,12 +8,9 @@ import { formatINR, getPrimaryImage } from '../lib/format';
 
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
-  { label: 'All Collections', to: '/collections' },
-  { label: 'Silk Sarees', to: '/collections?category=kanchipuram-silk-sarees' },
-  { label: 'Cotton Sarees', to: '/collections?category=cotton-sarees' },
-  { label: 'Designer Sarees', to: '/collections?category=designer-sarees' },
-  { label: 'Bridal Sarees', to: '/collections?category=bridal-sarees' },
-  { label: 'Fancy Sarees', to: '/collections?category=fancy-sarees' },
+  { label: 'Collections', to: '/collections' },
+  { label: 'Shop', to: '/collections?sort=latest' },
+  { label: 'About Us', to: '/#about-us' },
   { label: 'Contact', to: '/contact' },
 ];
 
@@ -61,13 +58,27 @@ export function Navbar() {
     navigate(trimmed ? `/collections?q=${encodeURIComponent(trimmed)}` : '/collections');
   };
 
+  const handleNavClick = (to: string) => {
+    setMobileOpen(false);
+    if (to === '/#about-us') {
+      if (window.location.pathname === '/') {
+        document.getElementById('about-us')?.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        navigate('/');
+        window.setTimeout(() => {
+          document.getElementById('about-us')?.scrollIntoView({ behavior: 'smooth' });
+        }, 120);
+      }
+    }
+  };
+
   return (
-    <header className="sticky top-0 z-40 border-b border-[#164445] bg-[#062D2E]/95 text-[#FBF8F1] backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[#8C1D2E]/50 bg-[#3B060F]/95 text-[#FAF6EE] backdrop-blur-md">
       {/* Announcement Bar */}
       {settings?.website_announcement && (
-        <div className="border-b border-[#E0AC2B]/25 bg-[#041F20] px-4 py-1.5 text-center text-[11px] font-medium tracking-[0.14em] text-[#E0AC2B] uppercase">
+        <div className="border-b border-[#E6C26E]/20 bg-[#260309] px-4 py-1.5 text-center text-[11px] font-medium tracking-[0.15em] text-[#E6C26E] uppercase">
           <span className="inline-flex items-center gap-1.5">
-            <Sparkles className="h-3 w-3 text-[#E0AC2B]" />
+            <Sparkles className="h-3 w-3 text-[#E6C26E]" />
             {settings.website_announcement}
           </span>
         </div>
@@ -79,14 +90,14 @@ export function Navbar() {
           type="button"
           onClick={() => setMobileOpen(true)}
           aria-label="Open menu"
-          className="rounded-lg p-2 text-[#FBF8F1] transition hover:bg-[#0D3E3F] lg:hidden"
+          className="rounded-lg p-2 text-[#FAF6EE] transition hover:bg-[#5B0E1D] lg:hidden"
         >
           <Menu className="h-6 w-6" />
         </button>
 
         {/* Brand Logo */}
         <Link to="/" className="group flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E0AC2B]/70 bg-[#041F20] text-[#E0AC2B] shadow-sm transition-transform duration-300 group-hover:scale-105">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E6C26E]/70 bg-[#260309] text-[#E6C26E] shadow-sm transition-transform duration-300 group-hover:scale-105">
             <svg viewBox="0 0 32 32" className="h-6 w-6" fill="none" aria-hidden="true">
               <path
                 d="M16 4C11 9 7 13.5 7 19a9 9 0 0 0 18 0c0-5.5-4-10-9-15Z"
@@ -102,32 +113,43 @@ export function Navbar() {
             </svg>
           </div>
           <div>
-            <span className="font-heading block text-xl font-bold tracking-[0.12em] text-[#E0AC2B] uppercase sm:text-2xl">
+            <span className="font-heading block text-xl font-bold tracking-[0.14em] text-[#E6C26E] uppercase sm:text-2xl">
               {settings?.store_name || 'SareeVerse'}
             </span>
-            <span className="font-serif-italic block text-xs tracking-wide text-[#FBF8F1]/80">
+            <span className="font-serif-italic block text-xs tracking-wide text-[#FAF6EE]/80">
               {settings?.tagline || 'Every Saree, A New Story.'}
             </span>
           </div>
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden items-center gap-5 lg:flex xl:gap-6">
-          {NAV_LINKS.map((item) => (
-            <NavLink
-              key={item.label}
-              to={item.to}
-              className={({ isActive }) =>
-                `text-xs font-semibold uppercase tracking-[0.12em] transition-colors hover:text-[#E0AC2B] ${
-                  isActive && item.to === '/'
-                    ? 'text-[#E0AC2B] underline decoration-[#E0AC2B] decoration-2 underline-offset-4'
-                    : 'text-[#FBF8F1]/90'
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
+        <nav className="hidden items-center gap-7 lg:flex">
+          {NAV_LINKS.map((item) =>
+            item.to === '/#about-us' ? (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => handleNavClick(item.to)}
+                className="nav-link-luxury text-xs font-semibold uppercase tracking-[0.16em] text-[#FAF6EE]/90 transition-colors hover:text-[#E6C26E]"
+              >
+                {item.label}
+              </button>
+            ) : (
+              <NavLink
+                key={item.label}
+                to={item.to}
+                className={({ isActive }) =>
+                  `nav-link-luxury text-xs font-semibold uppercase tracking-[0.16em] transition-colors hover:text-[#E6C26E] ${
+                    isActive && item.to === '/'
+                      ? 'nav-link-luxury-active text-[#E6C26E]'
+                      : 'text-[#FAF6EE]/90'
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            )
+          )}
         </nav>
 
         {/* Right Actions */}
@@ -136,7 +158,7 @@ export function Navbar() {
             type="button"
             onClick={() => setSearchOpen((v) => !v)}
             aria-label="Search sarees"
-            className="rounded-full p-2 text-[#FBF8F1] transition hover:bg-[#0D3E3F] hover:text-[#E0AC2B]"
+            className="rounded-full p-2 text-[#FAF6EE] transition hover:bg-[#5B0E1D] hover:text-[#E6C26E]"
           >
             <Search className="h-5 w-5" />
           </button>
@@ -144,11 +166,11 @@ export function Navbar() {
           <Link
             to="/wishlist"
             aria-label="Wishlist"
-            className="relative rounded-full p-2 text-[#FBF8F1] transition hover:bg-[#0D3E3F] hover:text-[#E0AC2B]"
+            className="relative rounded-full p-2 text-[#FAF6EE] transition hover:bg-[#5B0E1D] hover:text-[#E6C26E]"
           >
             <Heart className="h-5 w-5" />
             {wishlistIds.length > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E0AC2B] px-1 text-[10px] font-bold text-[#041F20]">
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E6C26E] px-1 text-[10px] font-bold text-[#260309]">
                 {wishlistIds.length}
               </span>
             )}
@@ -157,7 +179,7 @@ export function Navbar() {
           <Link
             to="/account"
             aria-label={user ? 'My Account' : 'Sign In'}
-            className="relative rounded-full p-2 text-[#FBF8F1] transition hover:bg-[#0D3E3F] hover:text-[#E0AC2B]"
+            className="relative rounded-full p-2 text-[#FAF6EE] transition hover:bg-[#5B0E1D] hover:text-[#E6C26E]"
           >
             <User className="h-5 w-5" />
             {user && (
@@ -169,13 +191,13 @@ export function Navbar() {
             ref={cartIconRef}
             to="/cart"
             aria-label="Shopping Cart"
-            className={`relative flex items-center gap-1.5 rounded-full bg-[#E0AC2B] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-[#041F20] shadow-sm transition hover:bg-[#ECC04A] ${
+            className={`btn-luxury-gold relative flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider shadow-sm ${
               cartBump ? 'animate-cart-3d' : ''
             }`}
           >
             <ShoppingBag className="h-4 w-4" />
             <span className="hidden sm:inline">Bag</span>
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#062D2E] px-1.5 text-[11px] font-bold text-[#E0AC2B]">
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#3B060F] px-1.5 text-[11px] font-bold text-[#E6C26E]">
               {totalQuantity}
             </span>
           </Link>
@@ -184,23 +206,23 @@ export function Navbar() {
 
       {/* Expandable Live Search Bar */}
       {searchOpen && (
-        <div className="border-t border-[#164445] bg-[#FBF8F1] px-4 py-4 text-[#1A1C1D] shadow-xl">
+        <div className="border-t border-[#8C1D2E]/40 bg-[#FAF6EE] px-4 py-4 text-[#1A1C1D] shadow-xl">
           <div className="mx-auto max-w-3xl">
             <form onSubmit={handleSearchSubmit} className="relative flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#062D2E]" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6A0F1E]" />
                 <input
                   ref={searchInputRef}
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder='Search e.g. "Red Silk Saree", "Kanchipuram", "Gold", "Cotton"...'
-                  className="w-full rounded-full border border-[#D4CBB8] bg-white py-2.5 pl-10 pr-4 text-sm text-[#1A1C1D] placeholder-[#7B7468] focus:border-[#062D2E] focus:outline-none"
+                  className="w-full rounded-full border border-[#D4CBB8] bg-white py-2.5 pl-10 pr-4 text-sm text-[#1A1C1D] placeholder-[#7B7468] focus:border-[#6A0F1E] focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
-                className="rounded-full bg-[#062D2E] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#E0AC2B] transition hover:bg-[#0D3E3F]"
+                className="rounded-full bg-[#6A0F1E] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#E6C26E] transition hover:bg-[#821527]"
               >
                 Search
               </button>
@@ -208,14 +230,14 @@ export function Navbar() {
                 type="button"
                 onClick={() => setSearchOpen(false)}
                 aria-label="Close search"
-                className="rounded-full p-2 text-[#062D2E] hover:bg-[#EFE9DC]"
+                className="rounded-full p-2 text-[#6A0F1E] hover:bg-[#EFE7D8]"
               >
                 <X className="h-5 w-5" />
               </button>
             </form>
 
             {query.trim() && (
-              <div className="mt-3 rounded-2xl border border-[#E5DEC9] bg-white p-2 shadow-sm">
+              <div className="mt-3 rounded-2xl border border-[#E7DCC9] bg-white p-2 shadow-sm">
                 {suggestions.length > 0 ? (
                   <ul className="divide-y divide-[#F5EFE4]">
                     {suggestions.map((p) => (
@@ -223,7 +245,7 @@ export function Navbar() {
                         <Link
                           to={`/product/${p.id}`}
                           onClick={() => setSearchOpen(false)}
-                          className="flex items-center justify-between gap-3 rounded-xl p-2 transition hover:bg-[#FBF8F1]"
+                          className="flex items-center justify-between gap-3 rounded-xl p-2 transition hover:bg-[#FAF6EE]"
                         >
                           <div className="flex items-center gap-3">
                             <img
@@ -238,7 +260,7 @@ export function Navbar() {
                               </p>
                             </div>
                           </div>
-                          <span className="text-sm font-bold text-[#062D2E]">
+                          <span className="text-sm font-bold text-[#6A0F1E]">
                             {formatINR(p.price)}
                           </span>
                         </Link>
@@ -263,13 +285,13 @@ export function Navbar() {
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="relative z-10 flex h-full w-72 flex-col bg-[#062D2E] p-6 text-[#FBF8F1] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#164445] pb-4">
+          <div className="relative z-10 flex h-full w-72 flex-col bg-[#3B060F] p-6 text-[#FAF6EE] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#8C1D2E]/40 pb-4">
               <div>
-                <p className="font-heading text-xl font-bold tracking-wider text-[#E0AC2B] uppercase">
+                <p className="font-heading text-xl font-bold tracking-wider text-[#E6C26E] uppercase">
                   {settings?.store_name || 'SareeVerse'}
                 </p>
-                <p className="font-serif-italic text-xs text-[#FBF8F1]/75">
+                <p className="font-serif-italic text-xs text-[#FAF6EE]/75">
                   {settings?.tagline || 'Every Saree, A New Story.'}
                 </p>
               </div>
@@ -277,40 +299,47 @@ export function Navbar() {
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close menu"
-                className="rounded-lg p-1.5 text-[#E0AC2B] hover:bg-[#0D3E3F]"
+                className="rounded-lg p-1.5 text-[#E6C26E] hover:bg-[#5B0E1D]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <nav className="mt-6 flex flex-1 flex-col gap-1.5 overflow-y-auto">
               {NAV_LINKS.map((item) => (
-                <Link
+                <button
                   key={item.label}
-                  to={item.to}
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-xl px-3 py-2.5 text-sm font-medium uppercase tracking-wider text-[#FBF8F1]/90 transition hover:bg-[#0D3E3F] hover:text-[#E0AC2B]"
+                  type="button"
+                  onClick={() => {
+                    if (item.to === '/#about-us') {
+                      handleNavClick(item.to);
+                    } else {
+                      setMobileOpen(false);
+                      navigate(item.to);
+                    }
+                  }}
+                  className="rounded-xl px-3 py-2.5 text-left text-sm font-medium uppercase tracking-wider text-[#FAF6EE]/90 transition hover:bg-[#5B0E1D] hover:text-[#E6C26E]"
                 >
                   {item.label}
-                </Link>
+                </button>
               ))}
               <Link
                 to="/wishlist"
                 onClick={() => setMobileOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-medium uppercase tracking-wider text-[#FBF8F1]/90 transition hover:bg-[#0D3E3F]"
+                className="rounded-xl px-3 py-2.5 text-sm font-medium uppercase tracking-wider text-[#FAF6EE]/90 transition hover:bg-[#5B0E1D]"
               >
                 Wishlist ({wishlistIds.length})
               </Link>
               <Link
                 to="/cart"
                 onClick={() => setMobileOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-medium uppercase tracking-wider text-[#FBF8F1]/90 transition hover:bg-[#0D3E3F]"
+                className="rounded-xl px-3 py-2.5 text-sm font-medium uppercase tracking-wider text-[#FAF6EE]/90 transition hover:bg-[#5B0E1D]"
               >
                 Shopping Bag ({totalQuantity})
               </Link>
               <Link
                 to="/account"
                 onClick={() => setMobileOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-medium uppercase tracking-wider text-[#E0AC2B] transition hover:bg-[#0D3E3F]"
+                className="rounded-xl px-3 py-2.5 text-sm font-medium uppercase tracking-wider text-[#E6C26E] transition hover:bg-[#5B0E1D]"
               >
                 {user ? 'My Account' : 'Sign In / Sign Up'}
               </Link>

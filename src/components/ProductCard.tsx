@@ -107,9 +107,9 @@ export function ProductCard({ product }: { product: Product }) {
             onClick={handleAdd}
             className={`mt-3 flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition-all ${
               available
-                ? 'bg-[#062D2E] text-[#E0AC2B] shadow-sm hover:bg-[#0D3E3F] active:scale-[0.98]'
+                ? 'bg-[#5B0E1D] text-[#E6C26E] shadow-sm hover:bg-[#7A1428] active:scale-[0.98]'
                 : 'cursor-not-allowed bg-[#EFE9DC] text-[#8A8275]'
-            } ${popped ? 'animate-btn-3d ring-2 ring-[#E0AC2B]' : ''}`}
+            } ${popped ? 'animate-btn-3d ring-2 ring-[#E6C26E]' : ''}`}
           >
             <ShoppingBag className="h-4 w-4" />
             {available ? 'Add to Bag' : 'Unavailable'}

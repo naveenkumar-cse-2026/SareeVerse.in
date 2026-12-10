@@ -22,6 +22,38 @@
   }
 }
 
+/* Luxury Red Silk Curtain Fabric Texture */
+.curtain-silk-panel {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(122, 14, 32, 0.96) 0px,
+      rgba(74, 6, 18, 0.98) 28px,
+      rgba(148, 22, 43, 0.94) 56px,
+      rgba(56, 4, 13, 0.99) 88px,
+      rgba(116, 15, 31, 0.96) 120px
+    ),
+    radial-gradient(circle at 50% 35%, rgba(230, 194, 110, 0.16), transparent 65%);
+}
+
+.curtain-gold-trim-right {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  background: linear-gradient(180deg, #B8862D, #F4D88A, #C89B3C, #F4D88A, #9C6F1E);
+}
+
+.curtain-gold-trim-left {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 6px;
+  background: linear-gradient(180deg, #B8862D, #F4D88A, #C89B3C, #F4D88A, #9C6F1E);
+}
+
 @keyframes marqueeScroll {
   0% { transform: translateX(0%); }
   100% { transform: translateX(-50%); }
@@ -30,6 +62,17 @@
 @keyframes spinSlow {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
+}
+
+@keyframes kenBurnsSlow {
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  50% { transform: scale(1.055) translate3d(-0.8%, -0.8%, 0); }
+  100% { transform: scale(1) translate3d(0, 0, 0); }
+}
+
+@keyframes ambientGoldPulse {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50% { opacity: 0.65; transform: scale(1.08); }
 }
 
 @keyframes fadeSlideUp {
@@ -75,8 +118,16 @@
   animation: spinSlow 18s linear infinite;
 }
 
+.animate-ken-burns {
+  animation: kenBurnsSlow 16s ease-in-out infinite;
+}
+
+.animate-gold-pulse {
+  animation: ambientGoldPulse 6s ease-in-out infinite;
+}
+
 .animate-fade-up {
-  animation: fadeSlideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeSlideUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-cart-3d {
@@ -88,12 +139,74 @@
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, #EFE9DC 25%, #FBF8F1 50%, #EFE9DC 75%);
+  background: linear-gradient(90deg, #EFE7D8 25%, #FAF6EE 50%, #EFE7D8 75%);
   background-size: 200% 100%;
   animation: shimmer 1.6s infinite;
 }
 
+/* Luxury Button Sheen & Hover */
+.btn-luxury-gold {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #D4A53B 0%, #F0CE75 50%, #C89B3C 100%);
+  color: #2E040B;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.btn-luxury-gold::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 75%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transition: left 0.55s ease;
+}
+
+.btn-luxury-gold:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(212, 165, 59, 0.35);
+}
+
+.btn-luxury-gold:hover::after {
+  left: 140%;
+}
+
+/* Luxury Navigation Underline Indicator */
+.nav-link-luxury {
+  position: relative;
+}
+
+.nav-link-luxury::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 0%;
+  height: 2px;
+  background: linear-gradient(90deg, #E6C26E, #F7E09E);
+  transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-link-luxury:hover::after,
+.nav-link-luxury-active::after {
+  width: 100%;
+}
+
 .ornate-border {
-  background-image: linear-gradient(90deg, transparent, #E0AC2B 20%, #062D2E 50%, #E0AC2B 80%, transparent);
+  background-image: linear-gradient(90deg, transparent, #C89B3C 20%, #6A0F1E 50%, #C89B3C 80%, transparent);
   height: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-spin-slow,
+  .animate-ken-burns,
+  .animate-gold-pulse,
+  .animate-fade-up,
+  .animate-cart-3d,
+  .animate-btn-3d {
+    animation: none !important;
+  }
 }
