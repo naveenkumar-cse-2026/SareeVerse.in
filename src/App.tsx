@@ -26,7 +26,7 @@ import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 
 function StorefrontLayout() {
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAF6EE]">
+    <div className="flex min-h-screen flex-col bg-[#FBF8F1]">
       <Navbar />
       <main className="flex-1">
         <Outlet />
