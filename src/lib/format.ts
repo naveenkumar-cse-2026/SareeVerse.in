@@ -65,9 +65,7 @@ export function buildWhatsAppOrderMessage(params: {
     courierCharges,
     grandTotal,
   } = params;
-  const whatsappPhone = customer.same_as_mobile
-    ? customer.mobile_number
-    : customer.whatsapp_number || customer.mobile_number;
+  const whatsappPhone = customer.whatsapp_number;
 
   const productLines = items
     .map((item) =>
@@ -90,8 +88,6 @@ export function buildWhatsAppOrderMessage(params: {
       ? grandTotal
       : subtotal + resolvedCourier;
 
-  const instructionsText = customer.delivery_instructions.trim() || 'None';
-
   const lines = [
     '🛍️ NEW ORDER - SAREEVERSE',
     '',
@@ -99,15 +95,12 @@ export function buildWhatsAppOrderMessage(params: {
     '',
     'CUSTOMER DETAILS:',
     `Name: ${customer.full_name}`,
-    `Mobile: ${customer.mobile_number}`,
     `WhatsApp: ${whatsappPhone}`,
     '',
     'DELIVERY ADDRESS:',
     customer.delivery_address,
     `City: ${customer.city}`,
-    `District: ${customer.district}`,
     `State: ${customer.state}`,
-    `PIN Code: ${customer.pin_code}`,
     '',
     'ORDER ITEMS:',
     productLines,
@@ -115,9 +108,6 @@ export function buildWhatsAppOrderMessage(params: {
     `PRODUCT SUBTOTAL: ₹${subtotal.toLocaleString('en-IN')}`,
     `COURIER CHARGE: ₹${resolvedCourier.toLocaleString('en-IN')}`,
     `FINAL TOTAL: ₹${resolvedTotal.toLocaleString('en-IN')}`,
-    '',
-    'DELIVERY INSTRUCTIONS:',
-    instructionsText,
     '',
     'ORDER STATUS: NEW ORDER',
     '',

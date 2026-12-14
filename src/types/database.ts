@@ -110,6 +110,12 @@ export interface CustomerDetails {
   created_at: string;
 }
 
+export type WhatsAppNotificationStatus =
+  | 'PENDING'
+  | 'SENT'
+  | 'DELIVERED'
+  | 'FAILED';
+
 export interface Order {
   id: string;
   order_number: string;
@@ -120,6 +126,13 @@ export interface Order {
   courier_confirmed: boolean;
   grand_total: number | null;
   whatsapp_opened: boolean;
+  whatsapp_status?: WhatsAppNotificationStatus;
+  whatsapp_message_id?: string | null;
+  whatsapp_store_status?: 'PENDING' | 'SENT' | 'FAILED';
+  whatsapp_error?: string | null;
+  whatsapp_retry_count?: number;
+  whatsapp_sent_at?: string | null;
+  whatsapp_delivered_at?: string | null;
   notes: string | null;
   created_at: string;
   updated_at: string;
@@ -134,15 +147,10 @@ export interface CartItem {
 
 export interface CheckoutFormData {
   full_name: string;
-  mobile_number: string;
   whatsapp_number: string;
-  same_as_mobile: boolean;
   delivery_address: string;
   city: string;
-  district: string;
   state: string;
-  pin_code: string;
-  delivery_instructions: string;
 }
 
 export interface CreateOrderResult {
@@ -154,4 +162,5 @@ export interface CreateOrderResult {
   grand_total: number | null;
   status: OrderStatus;
   payment_status: PaymentStatus;
+  whatsapp_status?: WhatsAppNotificationStatus;
 }

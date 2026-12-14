@@ -317,13 +317,19 @@ export function AdminOrdersPage() {
                       </p>
                       <p className="text-sm font-bold text-[#2A181B]">{cust.full_name}</p>
                       <p>
-                        Mobile: <strong>{cust.mobile_number}</strong> • WhatsApp:{' '}
-                        <strong>{cust.whatsapp_number}</strong>
+                        WhatsApp: <strong>{cust.whatsapp_number || cust.mobile_number}</strong>
                       </p>
                       <p>
-                        {cust.delivery_address}, {cust.city}, {cust.district}, {cust.state} —{' '}
-                        <strong>{cust.pin_code}</strong>
+                        {cust.delivery_address}, {cust.city}
+                        {cust.district ? `, ${cust.district}` : ''}, {cust.state}
+                        {cust.pin_code ? ` — ${cust.pin_code}` : ''}
                       </p>
+                      {order.whatsapp_status && (
+                        <p className="pt-1 text-[11px] font-semibold text-[#5B0E1D]">
+                          WhatsApp Status: {order.whatsapp_status}
+                          {order.whatsapp_error ? ` (${order.whatsapp_error})` : ''}
+                        </p>
+                      )}
                       {cust.delivery_instructions && (
                         <p className="italic text-[#6E5358]">
                           Note: {cust.delivery_instructions}

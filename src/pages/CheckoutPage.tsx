@@ -1,18 +1,15 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Loader2, Lock, MessageCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2, Lock } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
-import {
-  buildWhatsAppOrderMessage,
-  buildWhatsAppUrl,
-  BUSINESS_WHATSAPP_NUMBER,
-  FIXED_COURIER_CHARGE,
-  formatINR,
-  getPrimaryImage,
-} from '../lib/format';
+import { FIXED_COURIER_CHARGE, formatINR, getPrimaryImage } from '../lib/format';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import type { CheckoutFormData, CreateOrderResult } from '../types/database';
+import type {
+  CheckoutFormData,
+  CreateOrderResult,
+  WhatsAppNotificationStatus,
+} from '../types/database';
 
 function extractErrorMessage(err: unknown): string {
   if (err instanceof Error) return err.message;
@@ -27,7 +24,7 @@ function extractErrorMessage(err: unknown): string {
 
 export function CheckoutPage() {
   const { items, subtotal, courierCharges, grandTotal, clearCart, showToast } = useCart();
-  const { settings, refreshCatalog } = useStore();
+  const { refreshCatalog } = useStore();
   const navigate = useNavigate();
 
   // Stable idempotency key per checkout session to prevent duplicate orders
@@ -39,15 +36,10 @@ export function CheckoutPage() {
 
   const [form, setForm] = useState<CheckoutFormData>({
     full_name: '',
-    mobile_number: '',
     whatsapp_number: '',
-    same_as_mobile: true,
     delivery_address: '',
     city: '',
-    district: '',
     state: '',
-    pin_code: '',
-    delivery_instructions: '',
   });
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -69,22 +61,13 @@ export function CheckoutPage() {
 
   const validate = (): string | null => {
     if (!form.full_name.trim()) return 'Please enter your Full Name.';
-    if (!/^\d{10,13}$/.test(form.mobile_number.replace(/\D/g, ''))) {
-      return 'Please enter a valid 10-digit Mobile Number.';
+    const digits = form.whatsapp_number.replace(/\D/g, '');
+    if (!/^\d{10,15}$/.test(digits)) {
+      return 'Please enter a valid WhatsApp Number (at least 10 digits).';
     }
-    if (
-      !form.same_as_mobile &&
-      !/^\d{10,13}$/.test(form.whatsapp_number.replace(/\D/g, ''))
-    ) {
-      return 'Please enter a valid WhatsApp Number or check "Same as Mobile Number".';
-    }
-    if (!form.delivery_address.trim()) return 'Please enter your Complete Delivery Address.';
+    if (!form.delivery_address.trim()) return 'Please enter your Complete Address.';
     if (!form.city.trim()) return 'Please enter your City.';
-    if (!form.district.trim()) return 'Please enter your District.';
     if (!form.state.trim()) return 'Please enter your State.';
-    if (!/^\d{6}$/.test(form.pin_code.trim())) {
-      return 'Please enter a valid 6-digit PIN Code.';
-    }
     return null;
   };
 
@@ -106,27 +89,16 @@ export function CheckoutPage() {
       return;
     }
 
-    // Open blank window synchronously on user click to bypass browser popup blockers
-    const whatsappWindow = window.open('', '_blank', 'noopener,noreferrer');
-
     setSubmitting(true);
     try {
-      const whatsappNum = form.same_as_mobile
-        ? form.mobile_number.trim()
-        : form.whatsapp_number.trim();
-
-      // 1. Save order in Supabase FIRST (never show success unless saved)
+      // 1. Save order in Supabase FIRST (never show confirmation unless saved)
       const { data, error } = await supabase.rpc('create_order', {
         p_customer: {
           full_name: form.full_name.trim(),
-          mobile_number: form.mobile_number.trim(),
-          whatsapp_number: whatsappNum,
+          whatsapp_number: form.whatsapp_number.trim(),
           delivery_address: form.delivery_address.trim(),
           city: form.city.trim(),
-          district: form.district.trim(),
           state: form.state.trim(),
-          pin_code: form.pin_code.trim(),
-          delivery_instructions: form.delivery_instructions.trim(),
         },
         p_items: items.map((i) => ({
           product_id: i.product.id,
@@ -135,9 +107,7 @@ export function CheckoutPage() {
         p_idempotency_key: idempotencyKey,
       });
 
-      if (error) {
-        throw error;
-      }
+      if (error) throw error;
       const result = data as CreateOrderResult | null;
       if (!result || !result.order_number) {
         throw new Error('Order could not be confirmed by the server. Please try again.');
@@ -153,31 +123,6 @@ export function CheckoutPage() {
           ? Number(result.grand_total)
           : finalSubtotal + finalCourier;
 
-      // 2. Build WhatsApp Admin Notification URL (+91 7338759575)
-      const whatsappMessage = buildWhatsAppOrderMessage({
-        orderNumber: result.order_number,
-        customer: form,
-        items,
-        subtotal: finalSubtotal,
-        courierCharges: finalCourier,
-        courierConfirmed: true,
-        grandTotal: finalGrandTotal,
-      });
-
-      const businessNumber =
-        settings?.business_whatsapp_number && settings.business_whatsapp_number !== '919543249696'
-          ? settings.business_whatsapp_number
-          : BUSINESS_WHATSAPP_NUMBER;
-      const whatsappUrl = buildWhatsAppUrl(businessNumber, whatsappMessage);
-
-      let popupOpened = false;
-      if (whatsappUrl && whatsappWindow) {
-        whatsappWindow.location.href = whatsappUrl;
-        popupOpened = true;
-      } else {
-        whatsappWindow?.close();
-      }
-
       const orderedItemsSnapshot = items.map((i) => ({
         name: i.product.name,
         product_code: i.product.product_code,
@@ -185,29 +130,70 @@ export function CheckoutPage() {
         quantity: i.quantity,
         line_total: i.product.price * i.quantity,
       }));
-      const fullAddress = `${form.delivery_address.trim()}, ${form.city.trim()}, ${form.district.trim()}, ${form.state.trim()} - ${form.pin_code.trim()}`;
+
+      // 2. Trigger automatic WhatsApp Cloud API notifications via backend (no window.open / no about:blank)
+      let whatsappStatus: WhatsAppNotificationStatus = 'PENDING';
+      let storeStatus: 'PENDING' | 'SENT' | 'FAILED' = 'PENDING';
+      let whatsappError: string | null = null;
+
+      try {
+        const waRes = await fetch('/api/send-whatsapp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderId: result.order_id,
+            orderNumber: result.order_number,
+            customerName: form.full_name.trim(),
+            whatsappNumber: form.whatsapp_number.trim(),
+            deliveryAddress: form.delivery_address.trim(),
+            city: form.city.trim(),
+            state: form.state.trim(),
+            items: orderedItemsSnapshot,
+            subtotal: finalSubtotal,
+            courierCharges: finalCourier,
+            grandTotal: finalGrandTotal,
+            isRetry: false,
+          }),
+        });
+        const waData = (await waRes.json()) as {
+          customerStatus?: WhatsAppNotificationStatus;
+          storeStatus?: 'PENDING' | 'SENT' | 'FAILED';
+          error?: string | null;
+        };
+        whatsappStatus = waData.customerStatus ?? 'FAILED';
+        storeStatus = waData.storeStatus ?? 'FAILED';
+        whatsappError = waData.error ?? null;
+      } catch (waErr) {
+        console.error('[SareeVerse WhatsApp API Error]', waErr);
+        whatsappStatus = 'FAILED';
+        storeStatus = 'FAILED';
+        whatsappError = 'Could not reach the WhatsApp notification service.';
+      }
 
       clearCart();
       await refreshCatalog();
-      showToast(`Order ${result.order_number} saved successfully!`, 'success');
+      showToast(`Order ${result.order_number} placed successfully!`, 'success');
 
       navigate('/order-confirmation', {
         state: {
+          orderId: result.order_id,
           orderNumber: result.order_number,
           subtotal: finalSubtotal,
           courierCharges: finalCourier,
           grandTotal: finalGrandTotal,
           status: 'Confirmed',
-          whatsappUrl,
-          whatsappMessage,
-          popupOpened,
           customerName: form.full_name.trim(),
-          deliveryAddress: fullAddress,
+          whatsappNumber: form.whatsapp_number.trim(),
+          deliveryAddress: form.delivery_address.trim(),
+          city: form.city.trim(),
+          state: form.state.trim(),
           orderedItems: orderedItemsSnapshot,
+          whatsappStatus,
+          storeStatus,
+          whatsappError,
         },
       });
     } catch (err) {
-      whatsappWindow?.close();
       console.error('[SareeVerse Checkout Error]', err);
       const msg = extractErrorMessage(err);
       setFormError(msg);
@@ -236,10 +222,10 @@ export function CheckoutPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
-        {/* Customer Form */}
+        {/* Simplified 5-Field Checkout Form */}
         <div className="space-y-5 rounded-3xl border border-[#E7DCC9] bg-[#FDFBF7] p-5 shadow-xs sm:p-8 lg:col-span-2">
           <h2 className="font-display text-2xl font-bold text-[#5B0E1D]">
-            Customer &amp; Delivery Address
+            Customer &amp; Delivery Details
           </h2>
 
           {formError && (
@@ -263,41 +249,21 @@ export function CheckoutPage() {
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#5B0E1D]">
-                Mobile Number *
-              </label>
-              <input
-                type="tel"
-                required
-                value={form.mobile_number}
-                onChange={(e) => setForm({ ...form, mobile_number: e.target.value })}
-                placeholder="10-digit mobile number"
-                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm focus:border-[#5B0E1D] focus:outline-none"
-              />
-            </div>
-
-            <div>
+            <div className="sm:col-span-2">
               <label className="block text-xs font-bold uppercase tracking-wider text-[#5B0E1D]">
                 WhatsApp Number *
               </label>
               <input
                 type="tel"
-                disabled={form.same_as_mobile}
-                value={form.same_as_mobile ? form.mobile_number : form.whatsapp_number}
+                required
+                value={form.whatsapp_number}
                 onChange={(e) => setForm({ ...form, whatsapp_number: e.target.value })}
-                placeholder="WhatsApp number"
-                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm disabled:bg-[#F3ECE0] disabled:text-[#7D5E63] focus:border-[#5B0E1D] focus:outline-none"
+                placeholder="10-digit WhatsApp number (e.g. 9876543210)"
+                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm focus:border-[#5B0E1D] focus:outline-none"
               />
-              <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-[#6E5358]">
-                <input
-                  type="checkbox"
-                  checked={form.same_as_mobile}
-                  onChange={(e) => setForm({ ...form, same_as_mobile: e.target.checked })}
-                  className="rounded border-[#C89B3C] text-[#5B0E1D]"
-                />
-                Same as Mobile Number
-              </label>
+              <p className="mt-1 text-[11px] text-[#6E5358]">
+                Order confirmation and updates will be sent to this WhatsApp number.
+              </p>
             </div>
 
             <div className="sm:col-span-2">
@@ -309,7 +275,7 @@ export function CheckoutPage() {
                 required
                 value={form.delivery_address}
                 onChange={(e) => setForm({ ...form, delivery_address: e.target.value })}
-                placeholder="House / Flat No., Street, Landmark"
+                placeholder="House / Flat No., Street, Area, Landmark"
                 className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm focus:border-[#5B0E1D] focus:outline-none"
               />
             </div>
@@ -330,20 +296,6 @@ export function CheckoutPage() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-[#5B0E1D]">
-                District *
-              </label>
-              <input
-                type="text"
-                required
-                value={form.district}
-                onChange={(e) => setForm({ ...form, district: e.target.value })}
-                placeholder="e.g. Chennai"
-                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm focus:border-[#5B0E1D] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#5B0E1D]">
                 State *
               </label>
               <input
@@ -352,34 +304,6 @@ export function CheckoutPage() {
                 value={form.state}
                 onChange={(e) => setForm({ ...form, state: e.target.value })}
                 placeholder="e.g. Tamil Nadu"
-                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm focus:border-[#5B0E1D] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#5B0E1D]">
-                PIN Code *
-              </label>
-              <input
-                type="text"
-                required
-                maxLength={6}
-                value={form.pin_code}
-                onChange={(e) => setForm({ ...form, pin_code: e.target.value })}
-                placeholder="6-digit PIN Code"
-                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm focus:border-[#5B0E1D] focus:outline-none"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#5B0E1D]">
-                Additional Delivery Instructions (Optional)
-              </label>
-              <input
-                type="text"
-                value={form.delivery_instructions}
-                onChange={(e) => setForm({ ...form, delivery_instructions: e.target.value })}
-                placeholder="e.g. Deliver after 5 PM, gift wrap requested"
                 className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm focus:border-[#5B0E1D] focus:outline-none"
               />
             </div>
@@ -430,10 +354,6 @@ export function CheckoutPage() {
               <span>Final Total</span>
               <span>{formatINR(grandTotal)}</span>
             </div>
-
-            <div className="rounded-xl border border-[#C89B3C]/40 bg-[#F4E6C3]/40 p-3 text-xs text-[#5B0E1D]">
-              Payment details will be confirmed by our SareeVerse team through WhatsApp.
-            </div>
           </div>
 
           <button
@@ -444,11 +364,11 @@ export function CheckoutPage() {
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Submitting Order...
+                Placing Order...
               </>
             ) : (
               <>
-                <MessageCircle className="h-5 w-5" />
+                <CheckCircle2 className="h-5 w-5" />
                 CONFIRM ORDER
               </>
             )}
@@ -456,7 +376,7 @@ export function CheckoutPage() {
 
           <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] text-[#7D5E63]">
             <Lock className="h-3.5 w-3.5 text-[#A57C24]" />
-            Saves your order in database &amp; opens WhatsApp notification
+            Saves order securely &amp; sends automatic WhatsApp confirmation
           </p>
         </div>
       </form>
