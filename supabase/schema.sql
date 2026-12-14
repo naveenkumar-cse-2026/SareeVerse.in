@@ -319,8 +319,8 @@ BEGIN
     RAISE EXCEPTION 'Order must contain at least one product.';
   END IF;
 
-  -- Generate unique Order Number: SV-YYYYMMDD-XXXXX
-  v_order_number := 'SV-' || to_char(now() AT TIME ZONE 'Asia/Kolkata', 'YYYYMMDD') || '-' || upper(substr(encode(gen_random_bytes(3), 'hex'), 1, 5));
+  -- Generate unique Order Number: SV-YYYYMMDD-XXXXX (using pg_catalog built-ins)
+  v_order_number := 'SV-' || to_char(now() AT TIME ZONE 'Asia/Kolkata', 'YYYYMMDD') || '-' || upper(substr(md5(random()::text || clock_timestamp()::text), 1, 5));
 
   -- Create order with fixed ₹80 courier charge and 'Pending' status
   INSERT INTO public.orders (

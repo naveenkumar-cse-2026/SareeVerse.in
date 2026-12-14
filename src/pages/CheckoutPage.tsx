@@ -6,12 +6,24 @@ import { useStore } from '../context/StoreContext';
 import {
   buildWhatsAppOrderMessage,
   buildWhatsAppUrl,
+  BUSINESS_WHATSAPP_NUMBER,
   FIXED_COURIER_CHARGE,
   formatINR,
   getPrimaryImage,
 } from '../lib/format';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { CheckoutFormData, CreateOrderResult } from '../types/database';
+
+function extractErrorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (err && typeof err === 'object') {
+    const obj = err as { message?: string; details?: string; hint?: string };
+    if (obj.message) {
+      return obj.details ? `${obj.message} (${obj.details})` : obj.message;
+    }
+  }
+  return 'Unable to submit your order right now. Please try again.';
+}
 
 export function CheckoutPage() {
   const { items, subtotal, courierCharges, grandTotal, clearCart, showToast } = useCart();
@@ -94,6 +106,9 @@ export function CheckoutPage() {
       return;
     }
 
+    // Open blank window synchronously on user click to bypass browser popup blockers
+    const whatsappWindow = window.open('', '_blank', 'noopener,noreferrer');
+
     setSubmitting(true);
     try {
       const whatsappNum = form.same_as_mobile
@@ -120,7 +135,9 @@ export function CheckoutPage() {
         p_idempotency_key: idempotencyKey,
       });
 
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       const result = data as CreateOrderResult | null;
       if (!result || !result.order_number) {
         throw new Error('Order could not be confirmed by the server. Please try again.');
@@ -136,7 +153,7 @@ export function CheckoutPage() {
           ? Number(result.grand_total)
           : finalSubtotal + finalCourier;
 
-      // 2. Build WhatsApp Admin Notification URL (919543249696)
+      // 2. Build WhatsApp Admin Notification URL (+91 7338759575)
       const whatsappMessage = buildWhatsAppOrderMessage({
         orderNumber: result.order_number,
         customer: form,
@@ -147,14 +164,28 @@ export function CheckoutPage() {
         grandTotal: finalGrandTotal,
       });
 
-      const businessNumber = settings?.business_whatsapp_number || '919543249696';
+      const businessNumber =
+        settings?.business_whatsapp_number && settings.business_whatsapp_number !== '919543249696'
+          ? settings.business_whatsapp_number
+          : BUSINESS_WHATSAPP_NUMBER;
       const whatsappUrl = buildWhatsAppUrl(businessNumber, whatsappMessage);
 
       let popupOpened = false;
-      if (whatsappUrl) {
-        const win = window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
-        popupOpened = Boolean(win);
+      if (whatsappUrl && whatsappWindow) {
+        whatsappWindow.location.href = whatsappUrl;
+        popupOpened = true;
+      } else {
+        whatsappWindow?.close();
       }
+
+      const orderedItemsSnapshot = items.map((i) => ({
+        name: i.product.name,
+        product_code: i.product.product_code,
+        colour: i.product.colour,
+        quantity: i.quantity,
+        line_total: i.product.price * i.quantity,
+      }));
+      const fullAddress = `${form.delivery_address.trim()}, ${form.city.trim()}, ${form.district.trim()}, ${form.state.trim()} - ${form.pin_code.trim()}`;
 
       clearCart();
       await refreshCatalog();
@@ -165,21 +196,20 @@ export function CheckoutPage() {
           orderNumber: result.order_number,
           subtotal: finalSubtotal,
           courierCharges: finalCourier,
-          courierConfirmed: true,
           grandTotal: finalGrandTotal,
-          status: result.status || 'Pending',
-          paymentStatus: result.payment_status || 'Awaiting Confirmation',
+          status: 'Confirmed',
           whatsappUrl,
           whatsappMessage,
           popupOpened,
           customerName: form.full_name.trim(),
+          deliveryAddress: fullAddress,
+          orderedItems: orderedItemsSnapshot,
         },
       });
     } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Order not submitted. Please check your details and try again.';
+      whatsappWindow?.close();
+      console.error('[SareeVerse Checkout Error]', err);
+      const msg = extractErrorMessage(err);
       setFormError(msg);
       showToast(msg, 'error');
     } finally {
@@ -188,7 +218,7 @@ export function CheckoutPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <Link
         to="/cart"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-[#5B0E1D] hover:text-[#A57C24]"
@@ -200,16 +230,16 @@ export function CheckoutPage() {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#A57C24]">
           Secure Checkout
         </p>
-        <h1 className="font-display mt-1 text-3xl font-bold text-[#5B0E1D] sm:text-4xl">
-          Delivery Details & Order Confirmation
+        <h1 className="font-display mt-1 text-2xl font-bold text-[#5B0E1D] sm:text-4xl">
+          Delivery Details &amp; Order Confirmation
         </h1>
       </div>
 
       <form onSubmit={handleSubmit} className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
         {/* Customer Form */}
-        <div className="space-y-5 rounded-3xl border border-[#E7DCC9] bg-[#FDFBF7] p-6 shadow-xs sm:p-8 lg:col-span-2">
+        <div className="space-y-5 rounded-3xl border border-[#E7DCC9] bg-[#FDFBF7] p-5 shadow-xs sm:p-8 lg:col-span-2">
           <h2 className="font-display text-2xl font-bold text-[#5B0E1D]">
-            Customer & Delivery Address
+            Customer &amp; Delivery Address
           </h2>
 
           {formError && (
@@ -229,7 +259,7 @@ export function CheckoutPage() {
                 value={form.full_name}
                 onChange={(e) => setForm({ ...form, full_name: e.target.value })}
                 placeholder="e.g. Ananya Krishnan"
-                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-2.5 text-sm focus:border-[#5B0E1D] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm focus:border-[#5B0E1D] focus:outline-none"
               />
             </div>
 
@@ -243,7 +273,7 @@ export function CheckoutPage() {
                 value={form.mobile_number}
                 onChange={(e) => setForm({ ...form, mobile_number: e.target.value })}
                 placeholder="10-digit mobile number"
-                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-2.5 text-sm focus:border-[#5B0E1D] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm focus:border-[#5B0E1D] focus:outline-none"
               />
             </div>
 
@@ -257,7 +287,7 @@ export function CheckoutPage() {
                 value={form.same_as_mobile ? form.mobile_number : form.whatsapp_number}
                 onChange={(e) => setForm({ ...form, whatsapp_number: e.target.value })}
                 placeholder="WhatsApp number"
-                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-2.5 text-sm disabled:bg-[#F3ECE0] disabled:text-[#7D5E63] focus:border-[#5B0E1D] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm disabled:bg-[#F3ECE0] disabled:text-[#7D5E63] focus:border-[#5B0E1D] focus:outline-none"
               />
               <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-[#6E5358]">
                 <input
@@ -280,7 +310,7 @@ export function CheckoutPage() {
                 value={form.delivery_address}
                 onChange={(e) => setForm({ ...form, delivery_address: e.target.value })}
                 placeholder="House / Flat No., Street, Landmark"
-                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-2.5 text-sm focus:border-[#5B0E1D] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm focus:border-[#5B0E1D] focus:outline-none"
               />
             </div>
 
@@ -294,7 +324,7 @@ export function CheckoutPage() {
                 value={form.city}
                 onChange={(e) => setForm({ ...form, city: e.target.value })}
                 placeholder="e.g. Chennai"
-                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-2.5 text-sm focus:border-[#5B0E1D] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm focus:border-[#5B0E1D] focus:outline-none"
               />
             </div>
 
@@ -308,7 +338,7 @@ export function CheckoutPage() {
                 value={form.district}
                 onChange={(e) => setForm({ ...form, district: e.target.value })}
                 placeholder="e.g. Chennai"
-                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-2.5 text-sm focus:border-[#5B0E1D] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm focus:border-[#5B0E1D] focus:outline-none"
               />
             </div>
 
@@ -322,7 +352,7 @@ export function CheckoutPage() {
                 value={form.state}
                 onChange={(e) => setForm({ ...form, state: e.target.value })}
                 placeholder="e.g. Tamil Nadu"
-                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-2.5 text-sm focus:border-[#5B0E1D] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm focus:border-[#5B0E1D] focus:outline-none"
               />
             </div>
 
@@ -337,7 +367,7 @@ export function CheckoutPage() {
                 value={form.pin_code}
                 onChange={(e) => setForm({ ...form, pin_code: e.target.value })}
                 placeholder="6-digit PIN Code"
-                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-2.5 text-sm focus:border-[#5B0E1D] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm focus:border-[#5B0E1D] focus:outline-none"
               />
             </div>
 
@@ -350,14 +380,14 @@ export function CheckoutPage() {
                 value={form.delivery_instructions}
                 onChange={(e) => setForm({ ...form, delivery_instructions: e.target.value })}
                 placeholder="e.g. Deliver after 5 PM, gift wrap requested"
-                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-2.5 text-sm focus:border-[#5B0E1D] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#E7DCC9] bg-white px-4 py-3 text-sm focus:border-[#5B0E1D] focus:outline-none"
               />
             </div>
           </div>
         </div>
 
         {/* Order Summary */}
-        <div className="rounded-3xl border border-[#C89B3C]/50 bg-[#FDFBF7] p-6 shadow-sm lg:self-start">
+        <div className="rounded-3xl border border-[#C89B3C]/50 bg-[#FDFBF7] p-5 shadow-sm sm:p-6 lg:self-start">
           <h2 className="font-display text-2xl font-bold text-[#5B0E1D]">Order Summary</h2>
 
           <div className="mt-4 max-h-64 space-y-3 overflow-y-auto pr-1">
@@ -426,7 +456,7 @@ export function CheckoutPage() {
 
           <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] text-[#7D5E63]">
             <Lock className="h-3.5 w-3.5 text-[#A57C24]" />
-            Saves your order in database & opens WhatsApp notification
+            Saves your order in database &amp; opens WhatsApp notification
           </p>
         </div>
       </form>

@@ -38,6 +38,7 @@ export function normalizeWhatsAppNumber(raw: string): string {
 }
 
 export const FIXED_COURIER_CHARGE = 80;
+export const BUSINESS_WHATSAPP_NUMBER = '917338759575';
 
 export function calculateCourierCharges(
   subtotal: number,
@@ -69,35 +70,16 @@ export function buildWhatsAppOrderMessage(params: {
     : customer.whatsapp_number || customer.mobile_number;
 
   const productLines = items
-    .map((item, idx) => {
-      const prefix = items.length > 1 ? `${idx + 1}. ` : '';
-      return [
-        `${prefix}Product: ${item.product.name}`,
-        `Product ID: ${item.product.product_code}`,
-        `Colour: ${item.product.colour}`,
+    .map((item) =>
+      [
+        `${item.product.name}`,
+        `Product Code: ${item.product.product_code}`,
+        `Color: ${item.product.colour}`,
         `Quantity: ${item.quantity}`,
-        `Unit Price: ₹${item.product.price.toLocaleString('en-IN')}`,
-        `Item Total: ₹${(item.product.price * item.quantity).toLocaleString('en-IN')}`,
-      ].join('\n');
-    })
+        `Price: ₹${(item.product.price * item.quantity).toLocaleString('en-IN')}`,
+      ].join('\n')
+    )
     .join('\n\n');
-
-  const lines = [
-    'Hello SareeVerse!',
-    'I would like to place an order.',
-    `Order ID: ${orderNumber}`,
-    '',
-    'Customer Details:',
-    `Name: ${customer.full_name}`,
-    `Mobile Number: ${customer.mobile_number}`,
-    `WhatsApp Number: ${whatsappPhone}`,
-    `Delivery Address: ${customer.delivery_address}, ${customer.city}, ${customer.district}, ${customer.state}`,
-    `PIN Code: ${customer.pin_code}`,
-  ];
-
-  if (customer.delivery_instructions.trim()) {
-    lines.push(`Delivery Instructions: ${customer.delivery_instructions.trim()}`);
-  }
 
   const resolvedCourier =
     courierCharges !== null && courierCharges !== undefined
@@ -108,22 +90,39 @@ export function buildWhatsAppOrderMessage(params: {
       ? grandTotal
       : subtotal + resolvedCourier;
 
-  const courierLine = `Courier Charge: ₹${resolvedCourier.toLocaleString('en-IN')}`;
-  const totalLine = `FINAL TOTAL: ₹${resolvedTotal.toLocaleString('en-IN')}`;
+  const instructionsText = customer.delivery_instructions.trim() || 'None';
 
-  lines.push(
+  const lines = [
+    '🛍️ NEW ORDER - SAREEVERSE',
     '',
-    'ORDER DETAILS:',
+    `Order ID: ${orderNumber}`,
+    '',
+    'CUSTOMER DETAILS:',
+    `Name: ${customer.full_name}`,
+    `Mobile: ${customer.mobile_number}`,
+    `WhatsApp: ${whatsappPhone}`,
+    '',
+    'DELIVERY ADDRESS:',
+    customer.delivery_address,
+    `City: ${customer.city}`,
+    `District: ${customer.district}`,
+    `State: ${customer.state}`,
+    `PIN Code: ${customer.pin_code}`,
+    '',
+    'ORDER ITEMS:',
     productLines,
     '',
-    `Subtotal: ₹${subtotal.toLocaleString('en-IN')}`,
-    courierLine,
-    totalLine,
+    `PRODUCT SUBTOTAL: ₹${subtotal.toLocaleString('en-IN')}`,
+    `COURIER CHARGE: ₹${resolvedCourier.toLocaleString('en-IN')}`,
+    `FINAL TOTAL: ₹${resolvedTotal.toLocaleString('en-IN')}`,
     '',
-    'Please confirm shipping charges and payment details.',
-    'Thank you!',
-    'SareeVerse Customer.'
-  );
+    'DELIVERY INSTRUCTIONS:',
+    instructionsText,
+    '',
+    'ORDER STATUS: NEW ORDER',
+    '',
+    'Thank you for choosing SareeVerse!',
+  ];
 
   return lines.join('\n');
 }
