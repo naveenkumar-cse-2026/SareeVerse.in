@@ -1,4 +1,8 @@
 export type OrderStatus =
+  | 'WHATSAPP_PENDING'
+  | 'CUSTOMER_SENT'
+  | 'STORE_CONFIRMED'
+  | 'CANCELLED'
   | 'Awaiting Shipping Charge'
   | 'Pending'
   | 'Confirmed'
@@ -147,7 +151,6 @@ export interface CartItem {
 
 export interface CheckoutFormData {
   full_name: string;
-  whatsapp_number: string;
   delivery_address: string;
   city: string;
   state: string;

@@ -54,27 +54,19 @@ export function buildWhatsAppOrderMessage(params: {
   items: CartItem[];
   subtotal: number;
   courierCharges: number | null;
-  courierConfirmed: boolean;
+  courierConfirmed?: boolean;
   grandTotal: number | null;
 }): string {
-  const {
-    orderNumber,
-    customer,
-    items,
-    subtotal,
-    courierCharges,
-    grandTotal,
-  } = params;
-  const whatsappPhone = customer.whatsapp_number;
+  const { orderNumber, customer, items, subtotal, courierCharges, grandTotal } = params;
 
   const productLines = items
     .map((item) =>
       [
-        `${item.product.name}`,
+        `Product: ${item.product.name}`,
         `Product Code: ${item.product.product_code}`,
-        `Color: ${item.product.colour}`,
+        `Colour: ${item.product.colour}`,
         `Quantity: ${item.quantity}`,
-        `Price: ₹${(item.product.price * item.quantity).toLocaleString('en-IN')}`,
+        `Product Price: ₹${(item.product.price * item.quantity).toLocaleString('en-IN')}`,
       ].join('\n')
     )
     .join('\n\n');
@@ -89,29 +81,32 @@ export function buildWhatsAppOrderMessage(params: {
       : subtotal + resolvedCourier;
 
   const lines = [
-    '🛍️ NEW ORDER - SAREEVERSE',
+    '🛍️ NEW ORDER – SAREEVERSE',
     '',
-    `Order ID: ${orderNumber}`,
+    'Hello SareeVerse Team!',
+    '',
+    'I would like to place an order.',
     '',
     'CUSTOMER DETAILS:',
     `Name: ${customer.full_name}`,
-    `WhatsApp: ${whatsappPhone}`,
     '',
     'DELIVERY ADDRESS:',
-    customer.delivery_address,
+    `Address: ${customer.delivery_address}`,
     `City: ${customer.city}`,
     `State: ${customer.state}`,
     '',
-    'ORDER ITEMS:',
+    'ORDER DETAILS:',
     productLines,
     '',
-    `PRODUCT SUBTOTAL: ₹${subtotal.toLocaleString('en-IN')}`,
-    `COURIER CHARGE: ₹${resolvedCourier.toLocaleString('en-IN')}`,
-    `FINAL TOTAL: ₹${resolvedTotal.toLocaleString('en-IN')}`,
+    `Courier Charges: ₹${resolvedCourier.toLocaleString('en-IN')}`,
     '',
-    'ORDER STATUS: NEW ORDER',
+    `TOTAL AMOUNT: ₹${resolvedTotal.toLocaleString('en-IN')}`,
     '',
-    'Thank you for choosing SareeVerse!',
+    `Order ID: ${orderNumber}`,
+    '',
+    'Please confirm my order.',
+    '',
+    'Thank you!',
   ];
 
   return lines.join('\n');

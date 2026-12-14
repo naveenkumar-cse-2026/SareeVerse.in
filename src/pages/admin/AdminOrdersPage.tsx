@@ -6,7 +6,10 @@ import { supabase } from '../../lib/supabase';
 import type { Order, OrderStatus, PaymentStatus } from '../../types/database';
 
 const ORDER_STATUSES: OrderStatus[] = [
-  'Awaiting Shipping Charge',
+  'WHATSAPP_PENDING',
+  'CUSTOMER_SENT',
+  'STORE_CONFIRMED',
+  'CANCELLED',
   'Pending',
   'Confirmed',
   'Processing',
