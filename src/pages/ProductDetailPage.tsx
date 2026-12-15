@@ -22,7 +22,10 @@ export function ProductDetailPage() {
   const { addToCart, buyNow, toggleWishlist, isWishlisted } = useCart();
   const navigate = useNavigate();
 
-  const product = useMemo(() => products.find((p) => p.id === id), [products, id]);
+  const product = useMemo(
+    () => products.find((p) => p.slug === id || p.id === id),
+    [products, id]
+  );
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [popped, setPopped] = useState(false);
@@ -33,6 +36,14 @@ export function ProductDetailPage() {
     setQuantity(1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [id]);
+
+  useEffect(() => {
+    if (!product) return;
+    document.title = `${product.name} — ${formatINR(product.price)} | SareeVerse`;
+    return () => {
+      document.title = 'SareeVerse — Every Saree, A New Story.';
+    };
+  }, [product]);
 
   const images = useMemo(() => {
     if (!product?.images || product.images.length === 0) {

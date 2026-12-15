@@ -4,7 +4,7 @@ import { Heart, Menu, Search, ShoppingBag, Sparkles, User, X } from 'lucide-reac
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
-import { formatINR, getPrimaryImage } from '../lib/format';
+import { formatINR, getPrimaryImage, getProductPath } from '../lib/format';
 
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
@@ -243,7 +243,7 @@ export function Navbar() {
                     {suggestions.map((p) => (
                       <li key={p.id}>
                         <Link
-                          to={`/product/${p.id}`}
+                          to={getProductPath(p)}
                           onClick={() => setSearchOpen(false)}
                           className="flex items-center justify-between gap-3 rounded-xl p-2 transition hover:bg-[#FAF6EE]"
                         >

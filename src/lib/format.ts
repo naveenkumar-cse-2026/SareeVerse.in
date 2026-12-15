@@ -117,3 +117,21 @@ export function buildWhatsAppUrl(businessNumber: string, message: string): strin
   if (!normalized) return null;
   return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
 }
+
+export function getProductPath(product: Pick<Product, 'id' | 'slug'>): string {
+  return `/product/${product.slug || product.id}`;
+}
+
+export function getProductShareUrl(product: Pick<Product, 'id' | 'slug'>): string {
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://sareeversein.vercel.app';
+  return `${origin}${getProductPath(product)}`;
+}
+
+export function buildProductShareWhatsAppUrl(product: Pick<Product, 'id' | 'slug' | 'name'>): string {
+  const url = getProductShareUrl(product);
+  const text = `Check out this beautiful saree on SareeVerse! Shop here: ${url}`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}

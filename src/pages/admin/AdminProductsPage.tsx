@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
 import {
+  Check,
   CheckCircle2,
+  Copy,
   Edit3,
+  ExternalLink,
   ImagePlus,
   Loader2,
+  MessageCircle,
   Plus,
   Star,
   Trash2,
@@ -11,7 +15,14 @@ import {
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useStore } from '../../context/StoreContext';
-import { formatINR, getPrimaryImage, slugify } from '../../lib/format';
+import {
+  buildProductShareWhatsAppUrl,
+  formatINR,
+  getPrimaryImage,
+  getProductPath,
+  getProductShareUrl,
+  slugify,
+} from '../../lib/format';
 import { supabase } from '../../lib/supabase';
 import type { Product } from '../../types/database';
 
@@ -51,6 +62,18 @@ export function AdminProductsPage() {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCopyLink = async (p: Product) => {
+    try {
+      await navigator.clipboard.writeText(getProductShareUrl(p));
+      setCopiedId(p.id);
+      showToast('Product link copied to clipboard!', 'success');
+      window.setTimeout(() => setCopiedId((prev) => (prev === p.id ? null : prev)), 2000);
+    } catch {
+      showToast('Could not copy link. Use Preview to copy from address bar.', 'error');
+    }
+  };
 
   const openCreateModal = () => {
     setEditingProduct(null);
@@ -303,6 +326,7 @@ export function AdminProductsPage() {
               <th className="p-4">Price</th>
               <th className="p-4">Stock</th>
               <th className="p-4">Status</th>
+              <th className="p-4">Share Link</th>
               <th className="p-4 text-right">Actions</th>
             </tr>
           </thead>
@@ -342,6 +366,41 @@ export function AdminProductsPage() {
                       <CheckCircle2 className="h-3 w-3" />
                       {avail ? 'Available' : 'Out of Stock'}
                     </button>
+                  </td>
+                  <td className="p-4">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyLink(p)}
+                        title="Copy Product Link"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#E7DCC9] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#5B0E1D] hover:border-[#C89B3C]"
+                      >
+                        {copiedId === p.id ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-700" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                        {copiedId === p.id ? 'Copied' : 'Copy'}
+                      </button>
+                      <a
+                        href={buildProductShareWhatsAppUrl(p)}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="Share on WhatsApp"
+                        className="rounded-lg border border-[#E7DCC9] bg-white p-1.5 text-[#1B7A43] hover:bg-emerald-50"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                      </a>
+                      <a
+                        href={getProductPath(p)}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="Preview Product Page"
+                        className="rounded-lg border border-[#E7DCC9] bg-white p-1.5 text-[#5B0E1D] hover:border-[#C89B3C]"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    </div>
                   </td>
                   <td className="p-4 text-right">
                     <div className="inline-flex gap-2">

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { formatINR, getPrimaryImage } from '../lib/format';
+import { formatINR, getPrimaryImage, getProductPath } from '../lib/format';
 
 export function CartPage() {
   const { items, subtotal, courierCharges, grandTotal, updateQuantity, removeFromCart } = useCart();
@@ -48,7 +48,7 @@ export function CartPage() {
               key={product.id}
               className="flex flex-col gap-4 rounded-2xl border border-[#E7DCC9] bg-[#FDFBF7] p-4 shadow-xs sm:flex-row sm:items-center"
             >
-              <Link to={`/product/${product.id}`} className="shrink-0">
+              <Link to={getProductPath(product)} className="shrink-0">
                 <img
                   src={getPrimaryImage(product)}
                   alt={product.name}
@@ -60,7 +60,7 @@ export function CartPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <Link
-                      to={`/product/${product.id}`}
+                      to={getProductPath(product)}
                       className="font-display text-xl font-bold text-[#2A181B] hover:text-[#5B0E1D]"
                     >
                       {product.name}

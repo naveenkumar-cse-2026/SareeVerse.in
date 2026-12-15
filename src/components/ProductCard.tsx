@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Heart, ShoppingBag, Sparkles, Zap } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { formatINR, getPrimaryImage } from '../lib/format';
+import { formatINR, getPrimaryImage, getProductPath } from '../lib/format';
 import type { Product } from '../types/database';
 
 export function ProductCard({ product }: { product: Product }) {
@@ -42,7 +42,7 @@ export function ProductCard({ product }: { product: Product }) {
     <div className="group relative flex flex-col overflow-hidden rounded-xl border border-[#E5DEC9] bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[#E0AC2B] hover:shadow-xl sm:rounded-2xl">
       {/* Image */}
       <Link
-        to={`/product/${product.id}`}
+        to={getProductPath(product)}
         className="relative aspect-[4/5] overflow-hidden bg-[#F5EFE4] sm:aspect-[3/4]"
       >
         <img
@@ -101,7 +101,7 @@ export function ProductCard({ product }: { product: Product }) {
           </span>
         </div>
 
-        <Link to={`/product/${product.id}`} className="mt-1 sm:mt-1.5">
+        <Link to={getProductPath(product)} className="mt-1 sm:mt-1.5">
           <h3 className="font-serif-italic line-clamp-2 text-sm font-bold leading-snug text-[#1A1C1D] transition-colors group-hover:text-[#5B0E1D] sm:text-lg">
             {product.name}
           </h3>
