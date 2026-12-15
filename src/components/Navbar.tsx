@@ -84,21 +84,21 @@ export function Navbar() {
         </div>
       )}
 
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3 lg:px-8">
         {/* Mobile Menu Trigger */}
         <button
           type="button"
           onClick={() => setMobileOpen(true)}
           aria-label="Open menu"
-          className="rounded-lg p-2 text-[#FAF6EE] transition hover:bg-[#5B0E1D] lg:hidden"
+          className="rounded-lg p-1.5 text-[#FAF6EE] transition hover:bg-[#5B0E1D] sm:p-2 lg:hidden"
         >
-          <Menu className="h-6 w-6" />
+          <Menu className="h-5 w-5 sm:h-6 sm:w-6" />
         </button>
 
         {/* Brand Logo */}
-        <Link to="/" className="group flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E6C26E]/70 bg-[#260309] text-[#E6C26E] shadow-sm transition-transform duration-300 group-hover:scale-105">
-            <svg viewBox="0 0 32 32" className="h-6 w-6" fill="none" aria-hidden="true">
+        <Link to="/" className="group flex min-w-0 items-center gap-2 sm:gap-3">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E6C26E]/70 bg-[#260309] text-[#E6C26E] shadow-sm transition-transform duration-300 group-hover:scale-105 sm:h-10 sm:w-10">
+            <svg viewBox="0 0 32 32" className="h-5 w-5 sm:h-6 sm:w-6" fill="none" aria-hidden="true">
               <path
                 d="M16 4C11 9 7 13.5 7 19a9 9 0 0 0 18 0c0-5.5-4-10-9-15Z"
                 stroke="currentColor"
@@ -112,11 +112,11 @@ export function Navbar() {
               />
             </svg>
           </div>
-          <div>
-            <span className="font-heading block text-xl font-bold tracking-[0.14em] text-[#E6C26E] uppercase sm:text-2xl">
+          <div className="min-w-0">
+            <span className="font-heading block truncate text-base font-bold tracking-[0.12em] text-[#E6C26E] uppercase sm:text-2xl sm:tracking-[0.14em]">
               {settings?.store_name || 'SareeVerse'}
             </span>
-            <span className="font-serif-italic block text-xs tracking-wide text-[#FAF6EE]/80">
+            <span className="font-serif-italic hidden text-xs tracking-wide text-[#FAF6EE]/80 sm:block">
               {settings?.tagline || 'Every Saree, A New Story.'}
             </span>
           </div>

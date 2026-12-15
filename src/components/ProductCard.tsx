@@ -1,17 +1,24 @@
 import React, { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Heart, ShoppingBag, Sparkles } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Heart, ShoppingBag, Sparkles, Zap } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { formatINR, getPrimaryImage } from '../lib/format';
 import type { Product } from '../types/database';
 
 export function ProductCard({ product }: { product: Product }) {
-  const { addToCart, toggleWishlist, isWishlisted } = useCart();
+  const { addToCart, buyNow, toggleWishlist, isWishlisted } = useCart();
   const [popped, setPopped] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const navigate = useNavigate();
+
   const wishlisted = isWishlisted(product.id);
   const available = product.is_available && product.stock_quantity > 0;
   const imageUrl = getPrimaryImage(product);
+
+  const discountPct =
+    product.compare_at_price && product.compare_at_price > product.price
+      ? Math.round(((product.compare_at_price - product.price) / product.compare_at_price) * 100)
+      : null;
 
   const handleAdd = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -23,10 +30,21 @@ export function ProductCard({ product }: { product: Product }) {
     }
   };
 
+  const handleBuyNow = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (buyNow(product, 1)) {
+      navigate('/checkout');
+    }
+  };
+
   return (
-    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#E5DEC9] bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[#E0AC2B] hover:shadow-xl">
+    <div className="group relative flex flex-col overflow-hidden rounded-xl border border-[#E5DEC9] bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[#E0AC2B] hover:shadow-xl sm:rounded-2xl">
       {/* Image */}
-      <Link to={`/product/${product.id}`} className="relative aspect-[3/4] overflow-hidden bg-[#F5EFE4]">
+      <Link
+        to={`/product/${product.id}`}
+        className="relative aspect-[4/5] overflow-hidden bg-[#F5EFE4] sm:aspect-[3/4]"
+      >
         <img
           ref={imgRef}
           src={imageUrl}
@@ -36,21 +54,21 @@ export function ProductCard({ product }: { product: Product }) {
         />
 
         {/* Top Badges */}
-        <div className="absolute left-3 top-3 flex flex-col gap-1.5">
+        <div className="absolute left-2 top-2 flex flex-col gap-1 sm:left-3 sm:top-3 sm:gap-1.5">
           {!available ? (
-            <span className="rounded-full bg-[#0E1011]/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#FBF8F1]">
+            <span className="rounded-full bg-[#0E1011]/90 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#FBF8F1] sm:px-3 sm:py-1 sm:text-[11px]">
               Out of Stock
             </span>
           ) : (
             <>
               {product.is_new_arrival && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#062D2E] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#E0AC2B]">
-                  <Sparkles className="h-3 w-3" /> New
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#5B0E1D] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#E6C26E] sm:px-2.5 sm:py-1 sm:text-[10px]">
+                  <Sparkles className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> New
                 </span>
               )}
               {product.stock_quantity <= 3 && (
-                <span className="rounded-full bg-[#E0AC2B] px-2.5 py-0.5 text-[10px] font-bold text-[#041F20]">
-                  Only {product.stock_quantity} left
+                <span className="rounded-full bg-[#E0AC2B] px-2 py-0.5 text-[9px] font-bold text-[#041F20] sm:px-2.5 sm:text-[10px]">
+                  {product.stock_quantity} left
                 </span>
               )}
             </>
@@ -66,54 +84,77 @@ export function ProductCard({ product }: { product: Product }) {
             toggleWishlist(product.id);
           }}
           aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-          className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#062D2E] shadow-md backdrop-blur-xs transition hover:scale-110"
+          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#5B0E1D] shadow-md backdrop-blur-xs transition hover:scale-110 sm:right-3 sm:top-3 sm:h-9 sm:w-9"
         >
-          <Heart className={`h-4 w-4 ${wishlisted ? 'fill-[#062D2E] text-[#062D2E]' : ''}`} />
+          <Heart className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${wishlisted ? 'fill-[#5B0E1D]' : ''}`} />
         </button>
       </Link>
 
       {/* Details */}
-      <div className="flex flex-1 flex-col p-4">
-        <div className="flex items-center justify-between gap-2 text-xs text-[#A57C24]">
+      <div className="flex flex-1 flex-col p-2.5 sm:p-4">
+        <div className="flex items-center justify-between gap-1 text-[10px] text-[#A57C24] sm:gap-2 sm:text-xs">
           <span className="truncate font-semibold uppercase tracking-wider">
             {product.category?.name || product.fabric_type}
           </span>
-          <span className="shrink-0 rounded-full bg-[#F5EFE4] px-2 py-0.5 text-[11px] font-medium text-[#062D2E]">
+          <span className="hidden shrink-0 rounded-full bg-[#F5EFE4] px-2 py-0.5 text-[10px] font-medium text-[#5B0E1D] sm:inline-block">
             {product.colour}
           </span>
         </div>
 
-        <Link to={`/product/${product.id}`} className="mt-1.5">
-          <h3 className="font-serif-italic line-clamp-2 text-lg font-bold leading-snug text-[#1A1C1D] transition-colors group-hover:text-[#062D2E]">
+        <Link to={`/product/${product.id}`} className="mt-1 sm:mt-1.5">
+          <h3 className="font-serif-italic line-clamp-2 text-sm font-bold leading-snug text-[#1A1C1D] transition-colors group-hover:text-[#5B0E1D] sm:text-lg">
             {product.name}
           </h3>
         </Link>
 
-        <p className="mt-1 line-clamp-2 text-xs text-[#6E675C]">{product.description}</p>
+        <p className="mt-1 hidden line-clamp-2 text-xs text-[#6E675C] sm:block">
+          {product.description}
+        </p>
 
-        <div className="mt-auto pt-4">
-          <div className="flex items-baseline gap-2">
-            <span className="text-lg font-bold text-[#062D2E]">{formatINR(product.price)}</span>
+        <div className="mt-auto pt-2 sm:pt-4">
+          <div className="flex flex-wrap items-baseline gap-1.5 sm:gap-2">
+            <span className="text-sm font-bold text-[#5B0E1D] sm:text-lg">
+              {formatINR(product.price)}
+            </span>
             {product.compare_at_price && product.compare_at_price > product.price && (
-              <span className="text-xs text-[#9C9386] line-through">
-                {formatINR(product.compare_at_price)}
-              </span>
+              <>
+                <span className="text-[10px] text-[#9C9386] line-through sm:text-xs">
+                  {formatINR(product.compare_at_price)}
+                </span>
+                {discountPct && (
+                  <span className="text-[10px] font-bold text-emerald-700 sm:text-xs">
+                    {discountPct}% off
+                  </span>
+                )}
+              </>
             )}
           </div>
 
-          <button
-            type="button"
-            disabled={!available}
-            onClick={handleAdd}
-            className={`mt-3 flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition-all ${
-              available
-                ? 'bg-[#5B0E1D] text-[#E6C26E] shadow-sm hover:bg-[#7A1428] active:scale-[0.98]'
-                : 'cursor-not-allowed bg-[#EFE9DC] text-[#8A8275]'
-            } ${popped ? 'animate-btn-3d ring-2 ring-[#E6C26E]' : ''}`}
-          >
-            <ShoppingBag className="h-4 w-4" />
-            {available ? 'Add to Bag' : 'Unavailable'}
-          </button>
+          <div className="mt-2.5 grid grid-cols-2 gap-1.5 sm:mt-3 sm:gap-2">
+            <button
+              type="button"
+              disabled={!available}
+              onClick={handleAdd}
+              className={`flex min-h-[40px] items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-bold uppercase tracking-wide transition-all sm:min-h-[44px] sm:rounded-full sm:px-3 sm:text-xs ${
+                available
+                  ? 'bg-[#5B0E1D] text-[#E6C26E] shadow-xs hover:bg-[#7A1428] active:scale-[0.98]'
+                  : 'cursor-not-allowed bg-[#EFE9DC] text-[#8A8275]'
+              } ${popped ? 'animate-btn-3d ring-2 ring-[#E6C26E]' : ''}`}
+            >
+              <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
+              <span>{available ? 'Add' : 'Sold'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={!available}
+              onClick={handleBuyNow}
+              className="btn-luxury-gold flex min-h-[40px] items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-bold uppercase tracking-wide shadow-xs disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-[44px] sm:rounded-full sm:px-3 sm:text-xs"
+            >
+              <Zap className="h-3.5 w-3.5 shrink-0" />
+              <span>Buy Now</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

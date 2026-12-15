@@ -19,7 +19,7 @@ import { formatINR } from '../lib/format';
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { products, loading } = useStore();
-  const { addToCart, toggleWishlist, isWishlisted } = useCart();
+  const { addToCart, buyNow, toggleWishlist, isWishlisted } = useCart();
   const navigate = useNavigate();
 
   const product = useMemo(() => products.find((p) => p.id === id), [products, id]);
@@ -107,14 +107,13 @@ export function ProductDetailPage() {
   };
 
   const handleBuyNow = () => {
-    const ok = addToCart(product, quantity, mainImageRef.current);
-    if (ok) {
+    if (buyNow(product, quantity)) {
       navigate('/checkout');
     }
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-3 py-6 pb-24 sm:px-6 sm:py-10 lg:px-8 lg:pb-12">
       <Link
         to="/collections"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-[#5B0E1D] hover:text-[#A57C24]"
@@ -315,20 +314,48 @@ export function ProductDetailPage() {
 
       {/* Related Products */}
       {relatedProducts.length > 0 && (
-        <section className="mt-16 border-t border-[#E7DCC9] pt-12">
+        <section className="mt-12 border-t border-[#E7DCC9] pt-10 sm:mt-16 sm:pt-12">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-[#A57C24]" />
             <h2 className="font-display text-2xl font-bold text-[#5B0E1D] sm:text-3xl">
               You May Also Adore
             </h2>
           </div>
-          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:gap-5 lg:grid-cols-4 lg:gap-6">
             {relatedProducts.map((rel) => (
               <ProductCard key={rel.id} product={rel} />
             ))}
           </div>
         </section>
       )}
+
+      {/* Mobile Sticky Purchase Bar */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E7DCC9] bg-[#FAF6EE]/95 px-3 py-2.5 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur-md lg:hidden">
+        <div className="mx-auto flex max-w-lg items-center gap-2">
+          <button
+            type="button"
+            disabled={!available}
+            onClick={handleAddToCart}
+            className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold uppercase tracking-wider transition ${
+              available
+                ? 'bg-[#5B0E1D] text-[#FAF6EE] hover:bg-[#7A1428]'
+                : 'cursor-not-allowed bg-[#E7DCC9] text-[#8A6D72]'
+            }`}
+          >
+            <ShoppingBag className="h-4 w-4 text-[#E6C26E]" />
+            {available ? 'Add to Bag' : 'Out of Stock'}
+          </button>
+          <button
+            type="button"
+            disabled={!available}
+            onClick={handleBuyNow}
+            className="btn-luxury-gold flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold uppercase tracking-wider shadow-sm disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Zap className="h-4 w-4" />
+            Buy Now
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

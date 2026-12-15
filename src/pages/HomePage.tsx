@@ -116,35 +116,35 @@ export function HomePage() {
       <section className="relative overflow-hidden bg-gradient-to-br from-[#2B0309] via-[#4A0814] to-[#260309] text-[#FAF6EE]">
         <div className="animate-gold-pulse pointer-events-none absolute -left-24 top-12 h-80 w-80 rounded-full bg-[#E6C26E]/15 blur-3xl" />
 
-        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:min-h-[78vh] lg:grid-cols-12 lg:gap-10 lg:px-8">
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-6 px-4 py-7 sm:gap-8 sm:px-6 sm:py-14 lg:min-h-[78vh] lg:grid-cols-12 lg:gap-10 lg:px-8">
           <div key={hero.tag} className="animate-fade-up z-10 lg:col-span-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#E6C26E]/50 bg-[#260309]/80 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.22em] text-[#E6C26E]">
-              <Sparkles className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E6C26E]/50 bg-[#260309]/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#E6C26E] sm:gap-2 sm:px-4 sm:py-1.5 sm:text-[11px] sm:tracking-[0.22em]">
+              <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               {hero.tag}
             </span>
 
-            <h1 className="font-heading mt-5 text-4xl font-bold leading-[1.04] tracking-tight text-[#FAF6EE] uppercase sm:text-6xl">
+            <h1 className="font-heading mt-3.5 text-3xl font-bold leading-[1.06] tracking-tight text-[#FAF6EE] uppercase sm:mt-5 sm:text-5xl lg:text-6xl">
               {hero.headingTop}
-              <span className="font-serif-italic mt-1 block font-semibold normal-case text-[#E6C26E]">
+              <span className="font-serif-italic mt-0.5 block font-semibold normal-case text-[#E6C26E] sm:mt-1">
                 {hero.headingItalic}
               </span>
             </h1>
 
-            <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#E7DCC9] sm:text-base">
+            <p className="mt-3 max-w-lg text-xs leading-relaxed text-[#E7DCC9] sm:mt-4 sm:text-base">
               {hero.subtitle}
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3.5">
+            <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:mt-7 sm:gap-3.5">
               <Link
                 to={hero.primaryTo}
-                className="btn-luxury-gold inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-xs font-bold uppercase tracking-[0.14em] shadow-xl"
+                className="btn-luxury-gold inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] shadow-xl sm:gap-2 sm:px-7 sm:py-3.5 sm:text-xs sm:tracking-[0.14em]"
               >
                 {hero.primaryCta}
                 <ChevronRight className="h-4 w-4" />
               </Link>
               <Link
                 to={hero.secondaryTo}
-                className="inline-flex items-center gap-2 rounded-full border border-[#E6C26E]/50 bg-[#260309]/70 px-6 py-3.5 text-xs font-bold uppercase tracking-[0.14em] text-[#FAF6EE] transition hover:border-[#E6C26E] hover:bg-[#5B0E1D]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#E6C26E]/50 bg-[#260309]/70 px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#FAF6EE] transition hover:border-[#E6C26E] hover:bg-[#5B0E1D] sm:gap-2 sm:px-6 sm:py-3.5 sm:text-xs sm:tracking-[0.14em]"
               >
                 {hero.secondaryCta}
               </Link>
@@ -165,7 +165,7 @@ export function HomePage() {
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-sm sm:max-w-md lg:col-span-6">
+          <div className="relative mx-auto w-full max-w-[270px] sm:max-w-md lg:col-span-6">
             <div className="relative aspect-[3/4] overflow-hidden rounded-3xl border border-[#E6C26E]/50 bg-[#260309] shadow-2xl">
               {HERO_SLIDES.map((slide, idx) => (
                 <img
@@ -233,13 +233,13 @@ export function HomePage() {
       </section>
 
       {/* 3. SAREE COLLECTIONS */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+      <section className="mx-auto max-w-7xl px-3 py-10 sm:px-6 sm:py-14 lg:px-8">
+        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end sm:gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#A57C24]">
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#A57C24] sm:text-[11px]">
               CURATED WEAVES
             </p>
-            <h2 className="font-heading mt-1 text-3xl font-bold uppercase text-[#5B0E1D] sm:text-4xl">
+            <h2 className="font-heading mt-0.5 text-2xl font-bold uppercase text-[#5B0E1D] sm:mt-1 sm:text-4xl">
               Explore Saree Collections
             </h2>
           </div>
@@ -251,7 +251,7 @@ export function HomePage() {
           </Link>
         </div>
 
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-8 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
           {FEATURED_COLLECTIONS.map((col) => (
             <Link
               key={col.title}
@@ -277,14 +277,14 @@ export function HomePage() {
       </section>
 
       {/* 4. FEATURED PRODUCTS */}
-      <section className="border-t border-[#E7DCC9] bg-[#F5EFE4]/70 px-4 py-14 sm:px-6 lg:px-8">
+      <section className="border-t border-[#E7DCC9] bg-[#F5EFE4]/70 px-3 py-10 sm:px-6 sm:py-14 lg:px-8">
         <div className="mx-auto max-w-7xl">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end sm:gap-3">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#A57C24]">
+              <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#A57C24] sm:text-[11px]">
                 HANDPICKED FOR YOU
               </p>
-              <h2 className="font-heading mt-1 text-3xl font-bold uppercase text-[#5B0E1D] sm:text-4xl">
+              <h2 className="font-heading mt-0.5 text-2xl font-bold uppercase text-[#5B0E1D] sm:mt-1 sm:text-4xl">
                 Featured Sarees
               </h2>
             </div>
@@ -297,17 +297,17 @@ export function HomePage() {
           </div>
 
           {loading ? (
-            <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-6 lg:grid-cols-4">
               {[1, 2, 3, 4].map((n) => (
-                <div key={n} className="skeleton-shimmer h-96 rounded-2xl border border-[#E7DCC9]" />
+                <div key={n} className="skeleton-shimmer h-64 rounded-xl border border-[#E7DCC9] sm:h-96 sm:rounded-2xl" />
               ))}
             </div>
           ) : error ? (
-            <div className="mt-8 rounded-2xl border border-[#E7DCC9] bg-white p-8 text-center text-sm text-[#6E675C]">
+            <div className="mt-6 rounded-2xl border border-[#E7DCC9] bg-white p-8 text-center text-sm text-[#6E675C] sm:mt-8">
               {error}
             </div>
           ) : (
-            <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-5 lg:grid-cols-4 lg:gap-6">
               {featuredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

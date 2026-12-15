@@ -120,14 +120,14 @@ export function CollectionsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-10 lg:px-8">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E7DCC9] pb-6 md:flex-row md:items-end">
+      <div className="flex flex-col justify-between gap-3 border-b border-[#E7DCC9] pb-4 sm:gap-4 sm:pb-6 md:flex-row md:items-end">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#A57C24]">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#A57C24] sm:text-xs">
             SareeVerse Boutique
           </p>
-          <h1 className="font-display mt-1 text-3xl font-bold text-[#5B0E1D] sm:text-4xl">
+          <h1 className="font-display mt-0.5 text-2xl font-bold text-[#5B0E1D] sm:mt-1 sm:text-4xl">
             {selectedCategory === 'all'
               ? 'All Saree Collections'
               : categories.find((c) => c.slug === selectedCategory)?.name || 'Curated Sarees'}
@@ -321,13 +321,13 @@ export function CollectionsPage() {
         {/* Product Grid */}
         <div className="lg:col-span-3">
           {loading ? (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-5 xl:grid-cols-3">
               {[1, 2, 3, 4, 5, 6].map((n) => (
-                <div key={n} className="skeleton-shimmer h-96 rounded-2xl border border-[#E7DCC9]" />
+                <div key={n} className="skeleton-shimmer h-64 rounded-xl border border-[#E7DCC9] sm:h-96 sm:rounded-2xl" />
               ))}
             </div>
           ) : paginatedProducts.length === 0 ? (
-            <div className="rounded-3xl border border-[#E7DCC9] bg-[#FDFBF7] p-12 text-center">
+            <div className="rounded-3xl border border-[#E7DCC9] bg-[#FDFBF7] p-10 text-center sm:p-12">
               <p className="font-display text-2xl font-bold text-[#5B0E1D]">No Sarees Found</p>
               <p className="mt-2 text-sm text-[#6E5358]">
                 No products matched your current search or filter criteria. Try adjusting your
@@ -336,14 +336,14 @@ export function CollectionsPage() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="mt-6 rounded-full bg-[#5B0E1D] px-6 py-2.5 text-sm font-semibold text-[#FAF6EE] hover:bg-[#7A1428]"
+                className="mt-6 min-h-[44px] rounded-full bg-[#5B0E1D] px-6 py-2.5 text-sm font-semibold text-[#FAF6EE] hover:bg-[#7A1428]"
               >
                 Clear All Filters
               </button>
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-5 xl:grid-cols-3">
                 {paginatedProducts.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}

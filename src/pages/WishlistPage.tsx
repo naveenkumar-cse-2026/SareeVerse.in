@@ -38,7 +38,7 @@ export function WishlistPage() {
           </Link>
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-6 lg:grid-cols-4">
           {savedProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

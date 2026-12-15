@@ -21,6 +21,11 @@ export interface ToastMessage {
   text: string;
 }
 
+export interface QuickOrderInfo {
+  product: Product;
+  quantity: number;
+}
+
 interface CartContextValue {
   items: CartItem[];
   wishlistIds: string[];
@@ -32,7 +37,10 @@ interface CartContextValue {
   cartBump: boolean;
   flyingAnimations: FlyingAnimation[];
   toasts: ToastMessage[];
+  quickOrder: QuickOrderInfo | null;
+  dismissQuickOrder: () => void;
   addToCart: (product: Product, quantity?: number, sourceEl?: HTMLElement | null) => boolean;
+  buyNow: (product: Product, quantity?: number) => boolean;
   updateQuantity: (productId: string, quantity: number) => void;
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
@@ -50,6 +58,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cartBump, setCartBump] = useState(false);
   const [flyingAnimations, setFlyingAnimations] = useState<FlyingAnimation[]>([]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [quickOrder, setQuickOrder] = useState<QuickOrderInfo | null>(null);
+
+  const dismissQuickOrder = useCallback(() => {
+    setQuickOrder(null);
+  }, []);
 
   const [items, setItems] = useState<CartItem[]>(() => {
     try {
@@ -170,10 +183,37 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       });
 
       triggerFlyAnimation(product, sourceEl);
+      setQuickOrder({ product, quantity });
       showToast(`Added "${product.name}" to your SareeVerse bag.`, 'success');
       return true;
     },
     [items, showToast, triggerFlyAnimation]
+  );
+
+  // Direct Buy Now: preserves existing cart items without duplicating the product
+  const buyNow = useCallback(
+    (product: Product, quantity = 1): boolean => {
+      if (!product.is_available || product.stock_quantity <= 0) {
+        showToast(`${product.name} is currently out of stock.`, 'error');
+        return false;
+      }
+
+      const clampedQty = Math.min(Math.max(1, quantity), product.stock_quantity);
+      setItems((prev) => {
+        const found = prev.find((i) => i.product.id === product.id);
+        if (found) {
+          return prev.map((i) =>
+            i.product.id === product.id
+              ? { ...i, product, quantity: Math.max(i.quantity, clampedQty) }
+              : i
+          );
+        }
+        return [...prev, { product, quantity: clampedQty }];
+      });
+      setQuickOrder(null);
+      return true;
+    },
+    [showToast]
   );
 
   const updateQuantity = useCallback(
@@ -257,7 +297,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         cartBump,
         flyingAnimations,
         toasts,
+        quickOrder,
+        dismissQuickOrder,
         addToCart,
+        buyNow,
         updateQuantity,
         removeFromCart,
         clearCart,

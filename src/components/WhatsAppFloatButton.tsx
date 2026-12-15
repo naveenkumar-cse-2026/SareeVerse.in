@@ -19,7 +19,7 @@ export function WhatsAppFloatButton() {
         target="_blank"
         rel="noreferrer"
         aria-label="Chat on WhatsApp"
-        className="fixed bottom-5 left-5 z-40 flex items-center gap-2 rounded-full border border-[#C89B3C]/60 bg-[#1B7A43] px-4 py-3 text-sm font-semibold text-white shadow-xl transition hover:scale-105 hover:bg-[#156336]"
+        className="fixed bottom-5 left-5 z-30 hidden items-center gap-2 rounded-full border border-[#C89B3C]/60 bg-[#1B7A43] px-4 py-3 text-sm font-semibold text-white shadow-xl transition hover:scale-105 hover:bg-[#156336] sm:flex"
       >
         <MessageCircle className="h-5 w-5" />
         <span className="hidden sm:inline">WhatsApp Concierge</span>
@@ -32,7 +32,7 @@ export function WhatsAppFloatButton() {
       type="button"
       onClick={() => navigate('/contact')}
       aria-label="Contact SareeVerse"
-      className="fixed bottom-5 left-5 z-40 flex items-center gap-2 rounded-full border border-[#C89B3C]/60 bg-[#5B0E1D] px-4 py-3 text-sm font-semibold text-[#FAF6EE] shadow-xl transition hover:scale-105 hover:bg-[#7A1428]"
+      className="fixed bottom-5 left-5 z-30 hidden items-center gap-2 rounded-full border border-[#C89B3C]/60 bg-[#5B0E1D] px-4 py-3 text-sm font-semibold text-[#FAF6EE] shadow-xl transition hover:scale-105 hover:bg-[#7A1428] sm:flex"
     >
       <MessageCircle className="h-5 w-5 text-[#E6C26E]" />
       <span className="hidden sm:inline">Concierge</span>
