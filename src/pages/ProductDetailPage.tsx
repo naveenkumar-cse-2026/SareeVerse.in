@@ -2,8 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
+  Copy,
   Heart,
+  MessageCircle,
   Minus,
   Plus,
   ShieldCheck,
@@ -14,18 +17,54 @@ import {
 import { ProductCard } from '../components/ProductCard';
 import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
-import { formatINR } from '../lib/format';
+import { buildProductShareWhatsAppUrl, formatINR, getProductShareUrl } from '../lib/format';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import type { Product } from '../types/database';
 
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { products, loading } = useStore();
-  const { addToCart, buyNow, toggleWishlist, isWishlisted } = useCart();
+  const { addToCart, buyNow, toggleWishlist, isWishlisted, showToast } = useCart();
   const navigate = useNavigate();
 
-  const product = useMemo(
-    () => products.find((p) => p.slug === id || p.id === id),
+  const cachedProduct = useMemo(
+    () => products.find((p) => p.slug === id || p.id === id) ?? null,
     [products, id]
   );
+  const [directProduct, setDirectProduct] = useState<Product | null>(null);
+  const [directLoading, setDirectLoading] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  useEffect(() => {
+    if (cachedProduct || !id || !isSupabaseConfigured) return;
+    let active = true;
+    setDirectLoading(true);
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    const q = supabase
+      .from('products')
+      .select('*, category:categories(*), images:product_images(*)');
+    const req = isUuid ? q.eq('id', id).maybeSingle() : q.eq('slug', id).maybeSingle();
+    req.then(({ data }) => {
+      if (!active) return;
+      if (data) {
+        setDirectProduct({
+          ...data,
+          price: Number(data.price),
+          compare_at_price: data.compare_at_price !== null ? Number(data.compare_at_price) : null,
+          images: (data.images ?? []).sort(
+            (a: { display_order: number }, b: { display_order: number }) =>
+              a.display_order - b.display_order
+          ),
+        } as Product);
+      }
+      setDirectLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [cachedProduct, id]);
+
+  const product = cachedProduct ?? directProduct;
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [popped, setPopped] = useState(false);
@@ -73,7 +112,7 @@ export function ProductDetailPage() {
       .slice(0, 4);
   }, [products, product]);
 
-  if (loading) {
+  if (loading || directLoading) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
@@ -123,14 +162,34 @@ export function ProductDetailPage() {
     }
   };
 
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/collections');
+    }
+  };
+
+  const handleCopyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(getProductShareUrl(product));
+      setCopiedLink(true);
+      showToast('Product link copied!', 'success');
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      showToast('Copy failed. Please copy the URL from your browser.', 'error');
+    }
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-3 py-6 pb-24 sm:px-6 sm:py-10 lg:px-8 lg:pb-12">
-      <Link
-        to="/collections"
+      <button
+        type="button"
+        onClick={handleBack}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-[#5B0E1D] hover:text-[#A57C24]"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to Collections
-      </Link>
+        <ArrowLeft className="h-4 w-4" /> Back
+      </button>
 
       <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-2">
         {/* Image Gallery */}
@@ -311,6 +370,30 @@ export function ProductDetailPage() {
                 <Heart className={`h-5 w-5 ${wishlisted ? 'fill-[#5B0E1D]' : ''}`} />
               </button>
             </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyShareLink}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E7DCC9] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#5B0E1D] transition hover:border-[#C89B3C]"
+            >
+              {copiedLink ? (
+                <Check className="h-3.5 w-3.5 text-emerald-700" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              {copiedLink ? 'Link Copied' : 'Share Link'}
+            </button>
+            <a
+              href={buildProductShareWhatsAppUrl(product)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#1B7A43]/30 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-[#1B7A43] transition hover:bg-emerald-100"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              Share on WhatsApp
+            </a>
           </div>
 
           <div className="mt-6 flex items-center gap-3 rounded-2xl border border-[#E7DCC9] bg-[#FAF6EE] p-4 text-xs text-[#6E5358]">

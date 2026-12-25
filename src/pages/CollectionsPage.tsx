@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Filter, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, Filter, Loader2, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { ProductCard } from '../components/ProductCard';
 import { useStore } from '../context/StoreContext';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import type { Product } from '../types/database';
 
-const ITEMS_PER_PAGE = 12;
+const BATCH_SIZE = 12;
 
 export function CollectionsPage() {
-  const { products, categories, loading } = useStore();
+  const { products: allCachedProducts, categories } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') ?? '');
@@ -17,95 +19,214 @@ export function CollectionsPage() {
   const [maxPrice, setMaxPrice] = useState(searchParams.get('max') ?? '');
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [sortBy, setSortBy] = useState(searchParams.get('sort') ?? 'latest');
-  const [page, setPage] = useState(1);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  // Sync URL query params into state when navigating via navbar links
+  // Infinite scroll batch state
+  const [items, setItems] = useState<Product[]>([]);
+  const [totalCount, setTotalCount] = useState<number | null>(null);
+  const [loadingInitial, setLoadingInitial] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+
+  const offsetRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  // Sync URL query params into state when navigating via navbar or collection cards
   useEffect(() => {
     setSearchQuery(searchParams.get('q') ?? '');
     setSelectedCategory(searchParams.get('category') ?? 'all');
     setSortBy(searchParams.get('sort') ?? 'latest');
-    setPage(1);
   }, [searchParams]);
+
+  const activeCategoryObj = useMemo(
+    () => categories.find((c) => c.slug === selectedCategory) ?? null,
+    [categories, selectedCategory]
+  );
 
   const availableColours = useMemo(() => {
     const map = new Map<string, string>();
-    products.forEach((p) => {
+    allCachedProducts.forEach((p) => {
       const clean = p.colour.trim();
       if (clean && !map.has(clean.toLowerCase())) {
         map.set(clean.toLowerCase(), clean);
       }
     });
     return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
-  }, [products]);
+  }, [allCachedProducts]);
 
-  const filteredProducts = useMemo(() => {
-    const tokens = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const min = minPrice ? Number(minPrice) : null;
-    const max = maxPrice ? Number(maxPrice) : null;
+  const fetchBatch = useCallback(
+    async (reset: boolean) => {
+      if (!isSupabaseConfigured) {
+        setLoadingInitial(false);
+        setHasMore(false);
+        return;
+      }
 
-    const result = products.filter((p) => {
-      if (onlyAvailable && (!p.is_available || p.stock_quantity <= 0)) return false;
+      // Wait until categories are loaded when filtering by a specific category slug
+      if (selectedCategory !== 'all' && categories.length === 0) {
+        return;
+      }
 
-      if (selectedCategory !== 'all') {
-        if (selectedCategory === 'new-arrivals') {
-          if (!p.is_new_arrival && p.category?.slug !== 'new-arrivals') return false;
-        } else if (p.category?.slug !== selectedCategory) {
-          return false;
+      if (!reset && (loadingMoreRef.current || !hasMore)) return;
+
+      if (reset) {
+        offsetRef.current = 0;
+        setLoadingInitial(true);
+        setHasMore(true);
+        setFetchError(null);
+      } else {
+        loadingMoreRef.current = true;
+        setLoadingMore(true);
+      }
+
+      const from = offsetRef.current;
+      const to = from + BATCH_SIZE - 1;
+
+      try {
+        let query = supabase
+          .from('products')
+          .select('*, category:categories(*), images:product_images(*)', { count: 'exact' });
+
+        // Strict category filtering
+        if (selectedCategory !== 'all') {
+          if (activeCategoryObj) {
+            query = query.eq('category_id', activeCategoryObj.id);
+          } else {
+            // Category slug not found -> return empty list rather than showing unrelated products
+            setItems([]);
+            setTotalCount(0);
+            setHasMore(false);
+            setLoadingInitial(false);
+            loadingMoreRef.current = false;
+            setLoadingMore(false);
+            return;
+          }
         }
+
+        if (selectedColour !== 'all') {
+          query = query.ilike('colour', selectedColour);
+        }
+
+        const min = minPrice ? Number(minPrice) : null;
+        const max = maxPrice ? Number(maxPrice) : null;
+        if (min !== null && !Number.isNaN(min)) query = query.gte('price', min);
+        if (max !== null && !Number.isNaN(max)) query = query.lte('price', max);
+
+        if (onlyAvailable) {
+          query = query.eq('is_available', true).gt('stock_quantity', 0);
+        }
+
+        const trimmedSearch = searchQuery.trim();
+        if (trimmedSearch) {
+          const safe = trimmedSearch.replace(/[%_,]/g, ' ').trim();
+          if (safe) {
+            query = query.or(
+              `name.ilike.%${safe}%,colour.ilike.%${safe}%,fabric_type.ilike.%${safe}%,collection_name.ilike.%${safe}%,product_code.ilike.%${safe}%`
+            );
+          }
+        }
+
+        if (sortBy === 'price-asc') {
+          query = query.order('price', { ascending: true });
+        } else if (sortBy === 'price-desc') {
+          query = query.order('price', { ascending: false });
+        } else {
+          query = query.order('created_at', { ascending: false });
+        }
+
+        const { data, count, error } = await query.range(from, to);
+        if (error) throw error;
+
+        const batch: Product[] = (data ?? []).map((p) => ({
+          ...p,
+          price: Number(p.price),
+          compare_at_price: p.compare_at_price !== null ? Number(p.compare_at_price) : null,
+          images: (p.images ?? []).sort(
+            (a: { display_order: number }, b: { display_order: number }) =>
+              a.display_order - b.display_order
+          ),
+        }));
+
+        setTotalCount(count ?? batch.length);
+        setItems((prev) => {
+          if (reset) return batch;
+          const seen = new Set(prev.map((item) => item.id));
+          const uniqueNext = batch.filter((item) => !seen.has(item.id));
+          return [...prev, ...uniqueNext];
+        });
+
+        offsetRef.current = from + batch.length;
+        const total = count ?? 0;
+        setHasMore(batch.length === BATCH_SIZE && from + batch.length < total);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to load sarees.';
+        setFetchError(msg);
+        setHasMore(false);
+      } finally {
+        setLoadingInitial(false);
+        loadingMoreRef.current = false;
+        setLoadingMore(false);
       }
+    },
+    [
+      selectedCategory,
+      activeCategoryObj,
+      categories.length,
+      selectedColour,
+      minPrice,
+      maxPrice,
+      onlyAvailable,
+      searchQuery,
+      sortBy,
+      hasMore,
+    ]
+  );
 
-      if (selectedColour !== 'all' && p.colour.toLowerCase() !== selectedColour.toLowerCase()) {
-        return false;
-      }
-
-      if (min !== null && !Number.isNaN(min) && p.price < min) return false;
-      if (max !== null && !Number.isNaN(max) && p.price > max) return false;
-
-      if (tokens.length > 0) {
-        const haystack = [
-          p.name,
-          p.product_code,
-          p.colour,
-          p.fabric_type,
-          p.collection_name ?? '',
-          p.category?.name ?? '',
-          p.description,
-          String(p.price),
-        ]
-          .join(' ')
-          .toLowerCase();
-        if (!tokens.every((token) => haystack.includes(token))) return false;
-      }
-
-      return true;
-    });
-
-    if (sortBy === 'price-asc') {
-      return [...result].sort((a, b) => a.price - b.price);
-    }
-    if (sortBy === 'price-desc') {
-      return [...result].sort((a, b) => b.price - a.price);
-    }
-    return [...result].sort(
-      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    );
+  // Reset & load first batch whenever filters/search/sort/categories change
+  useEffect(() => {
+    void fetchBatch(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    products,
-    searchQuery,
     selectedCategory,
+    activeCategoryObj?.id,
+    categories.length,
     selectedColour,
     minPrice,
     maxPrice,
     onlyAvailable,
+    searchQuery,
     sortBy,
   ]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
-  const paginatedProducts = filteredProducts.slice(
-    (page - 1) * ITEMS_PER_PAGE,
-    page * ITEMS_PER_PAGE
-  );
+  // Continuous infinite scroll observer
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || loadingInitial || !hasMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          void fetchBatch(false);
+        }
+      },
+      { rootMargin: '320px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fetchBatch, loadingInitial, hasMore]);
+
+  const handleCategoryChange = (slug: string) => {
+    setSelectedCategory(slug);
+    const nextParams = new URLSearchParams(searchParams);
+    if (slug === 'all') {
+      nextParams.delete('category');
+    } else {
+      nextParams.set('category', slug);
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const resetFilters = () => {
     setSearchQuery('');
@@ -115,7 +236,6 @@ export function CollectionsPage() {
     setMaxPrice('');
     setOnlyAvailable(false);
     setSortBy('latest');
-    setPage(1);
     setSearchParams({});
   };
 
@@ -124,31 +244,44 @@ export function CollectionsPage() {
       {/* Header */}
       <div className="flex flex-col justify-between gap-3 border-b border-[#E7DCC9] pb-4 sm:gap-4 sm:pb-6 md:flex-row md:items-end">
         <div>
+          {selectedCategory !== 'all' && (
+            <button
+              type="button"
+              onClick={() => handleCategoryChange('all')}
+              className="mb-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#5B0E1D] hover:text-[#A57C24]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> All Collections
+            </button>
+          )}
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#A57C24] sm:text-xs">
             SareeVerse Boutique
           </p>
           <h1 className="font-display mt-0.5 text-2xl font-bold text-[#5B0E1D] sm:mt-1 sm:text-4xl">
             {selectedCategory === 'all'
               ? 'All Saree Collections'
-              : categories.find((c) => c.slug === selectedCategory)?.name || 'Curated Sarees'}
+              : activeCategoryObj?.name || 'Curated Sarees'}
           </h1>
-          <p className="mt-1 text-sm text-[#6E5358]">
-            Showing {filteredProducts.length} handcrafted saree{filteredProducts.length === 1 ? '' : 's'}
+          {activeCategoryObj?.description && (
+            <p className="mt-1 max-w-2xl text-xs text-[#6E5358] sm:text-sm">
+              {activeCategoryObj.description}
+            </p>
+          )}
+          <p className="mt-1 text-xs text-[#6E5358] sm:text-sm">
+            {totalCount !== null
+              ? `Showing ${items.length} of ${totalCount} handcrafted saree${totalCount === 1 ? '' : 's'}`
+              : 'Loading sarees...'}
           </p>
         </div>
 
         {/* Search + Sort */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <div className="relative flex-1 sm:w-72">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A57C24]" />
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setPage(1);
-              }}
-              placeholder='Search "Red Silk Saree", colour...'
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder='Search "Red Silk", colour...'
               className="w-full rounded-full border border-[#C89B3C]/60 bg-white py-2.5 pl-10 pr-4 text-sm text-[#2A181B] focus:border-[#5B0E1D] focus:outline-none"
             />
           </div>
@@ -157,7 +290,7 @@ export function CollectionsPage() {
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             aria-label="Sort products"
-            className="rounded-full border border-[#E7DCC9] bg-white px-4 py-2.5 text-sm font-medium text-[#2A181B] focus:border-[#5B0E1D] focus:outline-none"
+            className="min-h-[42px] rounded-full border border-[#E7DCC9] bg-white px-4 py-2 text-xs font-medium text-[#2A181B] focus:border-[#5B0E1D] focus:outline-none sm:text-sm"
           >
             <option value="latest">Latest Arrivals</option>
             <option value="price-asc">Price: Low to High</option>
@@ -167,7 +300,7 @@ export function CollectionsPage() {
           <button
             type="button"
             onClick={() => setMobileFiltersOpen((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-full border border-[#5B0E1D]/30 bg-white px-4 py-2.5 text-sm font-semibold text-[#5B0E1D] lg:hidden"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#5B0E1D]/30 bg-white px-4 py-2 text-xs font-semibold text-[#5B0E1D] lg:hidden"
           >
             <SlidersHorizontal className="h-4 w-4" />
             Filters
@@ -175,7 +308,7 @@ export function CollectionsPage() {
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-1 gap-6 sm:mt-8 lg:grid-cols-4 lg:gap-8">
         {/* Sidebar Filters */}
         <aside
           className={`${
@@ -202,11 +335,8 @@ export function CollectionsPage() {
             <div className="mt-2.5 flex flex-col gap-1.5">
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedCategory('all');
-                  setPage(1);
-                }}
-                className={`rounded-lg px-3 py-1.5 text-left text-sm transition ${
+                onClick={() => handleCategoryChange('all')}
+                className={`rounded-lg px-3 py-2 text-left text-sm transition ${
                   selectedCategory === 'all'
                     ? 'bg-[#5B0E1D] font-semibold text-[#FAF6EE]'
                     : 'text-[#3E2328] hover:bg-[#F3ECE0]'
@@ -218,11 +348,8 @@ export function CollectionsPage() {
                 <button
                   key={cat.id}
                   type="button"
-                  onClick={() => {
-                    setSelectedCategory(cat.slug);
-                    setPage(1);
-                  }}
-                  className={`rounded-lg px-3 py-1.5 text-left text-sm transition ${
+                  onClick={() => handleCategoryChange(cat.slug)}
+                  className={`rounded-lg px-3 py-2 text-left text-sm transition ${
                     selectedCategory === cat.slug
                       ? 'bg-[#5B0E1D] font-semibold text-[#FAF6EE]'
                       : 'text-[#3E2328] hover:bg-[#F3ECE0]'
@@ -240,10 +367,7 @@ export function CollectionsPage() {
             <div className="mt-2.5 flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedColour('all');
-                  setPage(1);
-                }}
+                onClick={() => setSelectedColour('all')}
                 className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
                   selectedColour === 'all'
                     ? 'border-[#5B0E1D] bg-[#5B0E1D] text-[#FAF6EE]'
@@ -256,10 +380,7 @@ export function CollectionsPage() {
                 <button
                   key={col}
                   type="button"
-                  onClick={() => {
-                    setSelectedColour(col);
-                    setPage(1);
-                  }}
+                  onClick={() => setSelectedColour(col)}
                   className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
                     selectedColour.toLowerCase() === col.toLowerCase()
                       ? 'border-[#5B0E1D] bg-[#5B0E1D] text-[#FAF6EE]'
@@ -282,10 +403,7 @@ export function CollectionsPage() {
                 type="number"
                 min={0}
                 value={minPrice}
-                onChange={(e) => {
-                  setMinPrice(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setMinPrice(e.target.value)}
                 placeholder="Min ₹"
                 className="w-full rounded-lg border border-[#E7DCC9] bg-white px-3 py-2 text-sm focus:border-[#5B0E1D] focus:outline-none"
               />
@@ -293,10 +411,7 @@ export function CollectionsPage() {
                 type="number"
                 min={0}
                 value={maxPrice}
-                onChange={(e) => {
-                  setMaxPrice(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setMaxPrice(e.target.value)}
                 placeholder="Max ₹"
                 className="w-full rounded-lg border border-[#E7DCC9] bg-white px-3 py-2 text-sm focus:border-[#5B0E1D] focus:outline-none"
               />
@@ -308,71 +423,64 @@ export function CollectionsPage() {
             <input
               type="checkbox"
               checked={onlyAvailable}
-              onChange={(e) => {
-                setOnlyAvailable(e.target.checked);
-                setPage(1);
-              }}
+              onChange={(e) => setOnlyAvailable(e.target.checked)}
               className="h-4 w-4 rounded border-[#C89B3C] text-[#5B0E1D] focus:ring-[#5B0E1D]"
             />
             Show In-Stock Sarees Only
           </label>
         </aside>
 
-        {/* Product Grid */}
+        {/* Continuous Infinite-Scroll Product Grid */}
         <div className="lg:col-span-3">
-          {loading ? (
+          {loadingInitial ? (
             <div className="grid grid-cols-2 gap-2.5 sm:gap-5 xl:grid-cols-3">
               {[1, 2, 3, 4, 5, 6].map((n) => (
-                <div key={n} className="skeleton-shimmer h-64 rounded-xl border border-[#E7DCC9] sm:h-96 sm:rounded-2xl" />
+                <div
+                  key={n}
+                  className="skeleton-shimmer h-64 rounded-xl border border-[#E7DCC9] sm:h-96 sm:rounded-2xl"
+                />
               ))}
             </div>
-          ) : paginatedProducts.length === 0 ? (
+          ) : fetchError ? (
+            <div className="rounded-3xl border border-red-200 bg-red-50 p-8 text-center text-sm text-red-800">
+              {fetchError}
+            </div>
+          ) : items.length === 0 ? (
             <div className="rounded-3xl border border-[#E7DCC9] bg-[#FDFBF7] p-10 text-center sm:p-12">
               <p className="font-display text-2xl font-bold text-[#5B0E1D]">No Sarees Found</p>
               <p className="mt-2 text-sm text-[#6E5358]">
-                No products matched your current search or filter criteria. Try adjusting your
-                price range, colour, or category.
+                No products matched your current search or category filter.
               </p>
               <button
                 type="button"
                 onClick={resetFilters}
                 className="mt-6 min-h-[44px] rounded-full bg-[#5B0E1D] px-6 py-2.5 text-sm font-semibold text-[#FAF6EE] hover:bg-[#7A1428]"
               >
-                Clear All Filters
+                View All Collections
               </button>
             </div>
           ) : (
             <>
               <div className="grid grid-cols-2 gap-2.5 sm:gap-5 xl:grid-cols-3">
-                {paginatedProducts.map((product) => (
+                {items.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
               </div>
 
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="mt-10 flex items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    disabled={page === 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="rounded-full border border-[#E7DCC9] bg-white px-4 py-2 text-sm font-medium text-[#5B0E1D] disabled:opacity-40"
-                  >
-                    Previous
-                  </button>
-                  <span className="px-3 text-sm text-[#6E5358]">
-                    Page {page} of {totalPages}
+              {/* Infinite Scroll Sentinel */}
+              <div ref={sentinelRef} className="mt-8 flex justify-center py-4">
+                {loadingMore ? (
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[#E7DCC9] bg-white px-5 py-2 text-xs font-semibold text-[#5B0E1D] shadow-xs">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#C89B3C]" />
+                    Loading more sarees...
                   </span>
-                  <button
-                    type="button"
-                    disabled={page === totalPages}
-                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    className="rounded-full border border-[#E7DCC9] bg-white px-4 py-2 text-sm font-medium text-[#5B0E1D] disabled:opacity-40"
-                  >
-                    Next
-                  </button>
-                </div>
-              )}
+                ) : !hasMore && items.length > 0 ? (
+                  <span className="text-xs font-medium text-[#7D5E63]">
+                    You&apos;ve explored all {items.length} saree{items.length === 1 ? '' : 's'} in
+                    this selection.
+                  </span>
+                ) : null}
+              </div>
             </>
           )}
         </div>

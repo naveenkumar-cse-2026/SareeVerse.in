@@ -3,7 +3,6 @@ import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { FlyingCartOverlay } from './components/FlyingCartOverlay';
 import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
-import { QuickOrderDrawer } from './components/QuickOrderDrawer';
 import { RedCurtainIntro } from './components/RedCurtainIntro';
 import { WhatsAppFloatButton } from './components/WhatsAppFloatButton';
 import { AuthProvider } from './context/AuthContext';
@@ -74,7 +73,6 @@ export function App() {
           <CartProvider>
             <RedCurtainIntro />
             <FlyingCartOverlay />
-            <QuickOrderDrawer />
             <Suspense fallback={<AdminLoader />}>
               <Routes>
                 {/* Customer Storefront */}
