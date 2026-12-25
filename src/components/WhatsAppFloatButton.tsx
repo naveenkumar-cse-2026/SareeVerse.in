@@ -32,7 +32,7 @@ export function WhatsAppFloatButton() {
       type="button"
       onClick={() => navigate('/contact')}
       aria-label="Contact SareeVerse"
-      className="fixed bottom-5 left-5 z-30 hidden items-center gap-2 rounded-full border border-[#C89B3C]/60 bg-[#5B0E1D] px-4 py-3 text-sm font-semibold text-[#FAF6EE] shadow-xl transition hover:scale-105 hover:bg-[#7A1428] sm:flex"
+      className="fixed bottom-5 left-5 z-30 hidden items-center gap-2 rounded-full border border-[#D6A64B]/60 bg-[#701C25] px-4 py-3 text-sm font-semibold text-[#FFF8EF] shadow-xl transition hover:scale-105 hover:bg-[#57131B] sm:flex"
     >
       <MessageCircle className="h-5 w-5 text-[#E6C26E]" />
       <span className="hidden sm:inline">Concierge</span>

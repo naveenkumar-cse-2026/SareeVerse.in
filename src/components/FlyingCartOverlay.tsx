@@ -50,13 +50,13 @@ export function FlyingCartOverlay() {
             className={`animate-fade-up flex items-center gap-3 rounded-2xl border px-4 py-3 shadow-xl backdrop-blur-md ${
               toast.type === 'error'
                 ? 'border-red-300 bg-red-950/95 text-red-50'
-                : 'border-[#C89B3C]/60 bg-[#380711]/95 text-[#FAF6EE]'
+                : 'border-[#D6A64B]/70 bg-[#701C25]/95 text-[#FFF8EF]'
             }`}
           >
             {toast.type === 'error' ? (
               <AlertCircle className="h-5 w-5 shrink-0 text-red-300" />
             ) : (
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-[#E6C26E]" />
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-[#D6A64B]" />
             )}
             <p className="text-sm font-medium">{toast.text}</p>
             <button

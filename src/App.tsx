@@ -46,7 +46,7 @@ const AdminSettingsPage = lazy(() =>
 
 function StorefrontLayout() {
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden bg-[#FAF6EE]">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-[#FFF8EF] text-[#39251F]">
       <Navbar />
       <main className="flex-1">
         <Outlet />

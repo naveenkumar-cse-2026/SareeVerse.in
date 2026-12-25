@@ -17,15 +17,22 @@ import {
 import { ProductCard } from '../components/ProductCard';
 import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
-import { buildProductShareWhatsAppUrl, formatINR, getProductShareUrl } from '../lib/format';
+import {
+  buildProductShareWhatsAppUrl,
+  buildWhatsAppUrl,
+  formatINR,
+  getProductShareUrl,
+} from '../lib/format';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { Product } from '../types/database';
 
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { products, loading } = useStore();
+  const { products, settings, loading } = useStore();
   const { addToCart, buyNow, toggleWishlist, isWishlisted, showToast } = useCart();
   const navigate = useNavigate();
+
+  const [selectedSize, setSelectedSize] = useState<'free-size' | 'stitched'>('free-size');
 
   const cachedProduct = useMemo(
     () => products.find((p) => p.slug === id || p.id === id) ?? null,
@@ -297,6 +304,37 @@ export function ProductDetailPage() {
             </div>
           </div>
 
+          {/* Size / Drape Selection */}
+          <div className="mt-6">
+            <span className="block text-xs font-bold uppercase tracking-wider text-[#701C25]">
+              Saree Length &amp; Blouse Option
+            </span>
+            <div className="mt-2.5 flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={() => setSelectedSize('free-size')}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                  selectedSize === 'free-size'
+                    ? 'bg-[#701C25] text-[#FFF8EF]'
+                    : 'border border-[#E8D8C3] bg-white text-[#39251F] hover:border-[#D6A64B]'
+                }`}
+              >
+                Free Size (5.5m + Unstitched Blouse)
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedSize('stitched')}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                  selectedSize === 'stitched'
+                    ? 'bg-[#701C25] text-[#FFF8EF]'
+                    : 'border border-[#E8D8C3] bg-white text-[#39251F] hover:border-[#D6A64B]'
+                }`}
+              >
+                Custom Stitched Blouse
+              </button>
+            </div>
+          </div>
+
           {/* Description */}
           <div className="mt-6">
             <h2 className="text-sm font-bold uppercase tracking-wider text-[#5B0E1D]">
@@ -373,10 +411,27 @@ export function ProductDetailPage() {
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
+            {(() => {
+              const directOrderWa = buildWhatsAppUrl(
+                settings?.business_whatsapp_number || '917338759575',
+                `Hello SareeVerse! I would like to order:\nProduct: ${product.name} (${product.product_code})\nPrice: ₹${product.price.toLocaleString('en-IN')}\nLink: ${getProductShareUrl(product)}`
+              );
+              return directOrderWa ? (
+                <a
+                  href={directOrderWa}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#1B7A43] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#156336]"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  Order via WhatsApp
+                </a>
+              ) : null;
+            })()}
             <button
               type="button"
               onClick={handleCopyShareLink}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E7DCC9] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#5B0E1D] transition hover:border-[#C89B3C]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E8D8C3] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#701C25] transition hover:border-[#D6A64B]"
             >
               {copiedLink ? (
                 <Check className="h-3.5 w-3.5 text-emerald-700" />
