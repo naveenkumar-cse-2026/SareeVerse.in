@@ -143,13 +143,16 @@ export function AdminOrdersPage() {
       if (statusFilter !== 'ALL' && o.status !== statusFilter) return false;
       if (paymentFilter !== 'ALL' && o.payment_status !== paymentFilter) return false;
       if (!q) return true;
-      const cust = o.customer_details;
+      const cust = Array.isArray(o.customer_details)
+        ? o.customer_details[0]
+        : o.customer_details;
       const haystack = [
         o.order_number,
         cust?.full_name ?? '',
         cust?.mobile_number ?? '',
         cust?.whatsapp_number ?? '',
         cust?.city ?? '',
+        cust?.state ?? '',
         cust?.pin_code ?? '',
       ]
         .join(' ')
@@ -219,24 +222,28 @@ export function AdminOrdersPage() {
       ) : (
         <div className="space-y-5">
           {filteredOrders.map((order) => {
-            const cust = order.customer_details;
-            const subtotal = Number(order.subtotal);
+            const cust = Array.isArray(order.customer_details)
+              ? order.customer_details[0]
+              : order.customer_details;
+            const subtotal = Number(order.subtotal ?? 0);
             const rawInput = courierInputs[order.id] ?? '';
             const previewCourier = rawInput.trim() !== '' && !Number.isNaN(Number(rawInput))
               ? Number(rawInput)
               : null;
             const previewTotal = previewCourier !== null ? subtotal + previewCourier : null;
 
-            const customerWhatsAppUrl = cust
-              ? buildWhatsAppUrl(
-                  cust.whatsapp_number || cust.mobile_number,
-                  `Hello ${cust.full_name}! Thank you for ordering from SareeVerse (Order ID: ${order.order_number}).\n\nSubtotal: ₹${subtotal.toLocaleString('en-IN')}\n${
-                    order.courier_confirmed && order.courier_charges !== null
-                      ? `Courier Charges: ₹${Number(order.courier_charges).toLocaleString('en-IN')}\nFinal Total: ₹${Number(order.grand_total).toLocaleString('en-IN')}`
-                      : 'We will confirm your courier charges shortly.'
-                  }\n\nPlease confirm your payment to proceed with dispatch.`
-                )
-              : null;
+            const customerPhone = cust?.whatsapp_number || cust?.mobile_number || '';
+            const customerWhatsAppUrl =
+              cust && customerPhone
+                ? buildWhatsAppUrl(
+                    customerPhone,
+                    `Hello ${cust.full_name}! Thank you for ordering from SareeVerse (Order ID: ${order.order_number}).\n\nSubtotal: ₹${subtotal.toLocaleString('en-IN')}\n${
+                      order.courier_confirmed && order.courier_charges !== null
+                        ? `Courier Charges: ₹${Number(order.courier_charges).toLocaleString('en-IN')}\nFinal Total: ₹${Number(order.grand_total).toLocaleString('en-IN')}`
+                        : 'We will confirm your courier charges shortly.'
+                    }\n\nPlease confirm your payment to proceed with dispatch.`
+                  )
+                : null;
 
             return (
               <div
@@ -320,7 +327,10 @@ export function AdminOrdersPage() {
                       </p>
                       <p className="text-sm font-bold text-[#2A181B]">{cust.full_name}</p>
                       <p>
-                        WhatsApp: <strong>{cust.whatsapp_number || cust.mobile_number}</strong>
+                        WhatsApp:{' '}
+                        <strong>
+                          {cust.whatsapp_number || cust.mobile_number || 'Direct Store WhatsApp'}
+                        </strong>
                       </p>
                       <p>
                         {cust.delivery_address}, {cust.city}

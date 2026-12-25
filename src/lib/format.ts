@@ -29,8 +29,8 @@ export function slugify(value: string): string {
     .replace(/-+/g, '-');
 }
 
-export function normalizeWhatsAppNumber(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
+export function normalizeWhatsAppNumber(raw?: string | null): string {
+  const digits = (raw ?? '').replace(/\D/g, '');
   if (!digits) return '';
   // If 10-digit Indian number, prepend 91
   if (digits.length === 10) return `91${digits}`;

@@ -115,7 +115,10 @@ export function AdminDashboardPage() {
                       {o.order_number}
                     </td>
                     <td className="py-3 pr-4">
-                      {o.customer_details?.full_name || 'Customer'}
+                      {(Array.isArray(o.customer_details)
+                        ? o.customer_details[0]
+                        : o.customer_details
+                      )?.full_name || 'Customer'}
                     </td>
                     <td className="py-3 pr-4 font-bold">
                       {o.courier_confirmed && o.grand_total !== null
